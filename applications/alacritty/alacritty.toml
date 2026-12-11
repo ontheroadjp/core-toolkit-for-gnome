@@ -48,7 +48,7 @@ decorations = "None"
 startup_mode = "Windowed"
 padding = { x = 5, y = 0 }
 resize_increments = true
-opacity = 1.0
+opacity = 0.90
 
 # ========================== COLOR =========================
 [colors]
