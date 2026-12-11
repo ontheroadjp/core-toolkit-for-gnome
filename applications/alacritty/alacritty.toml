@@ -83,5 +83,6 @@ bindings = [
     { key = "F12", mods = "Control|Shift", action = "ToggleSimpleFullscreen" },
     { key = "ArrowUp", mods = "Control", action = "IncreaseFontSize" },
     { key = "ArrowDown", mods = "Control", action = "DecreaseFontSize" },
+    { key = "H", mods = "Control|Shift", chars = "\u001b\u0008" },
 ]
 
