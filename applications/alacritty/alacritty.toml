@@ -77,6 +77,14 @@ black = '#8a8a8a'
 #text = "#282a36"
 cursor = "#f8f8f2"
 
+# Preserve mouse URL hints without binding Ctrl+Shift+O.
+[[hints.enabled]]
+regex = '(ipfs:|ipns:|magnet:|mailto:|gemini://|gopher://|https://|http://|news:|file:|git://|ssh:|ftp://)[^\u0000-\u001F\u007F-\u009F<>"\s{-}\^⟨⟩`\\]+'
+hyperlinks = true
+post_processing = true
+command = "xdg-open"
+mouse.enabled = true
+
 # ======================= Key bindings =======================
 [keyboard]
 bindings = [
