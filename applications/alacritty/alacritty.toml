@@ -84,5 +84,7 @@ bindings = [
     { key = "ArrowUp", mods = "Control", action = "IncreaseFontSize" },
     { key = "ArrowDown", mods = "Control", action = "DecreaseFontSize" },
     { key = "H", mods = "Control|Shift", chars = "\u001b\u0008" },
+    { key = "O", mods = "Control|Shift", chars = "\u001b[111;6u" },
+
 ]
 
