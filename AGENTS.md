@@ -1,1 +1,121 @@
-CLAUDE.md
+# CLAUDE.md
+
+このファイルは AI エージェント（Claude Code）がこのリポジトリで作業する際の
+運用起点である。詳細な設計判断・根拠は `docs/` 配下を参照すること
+（`docs/.ai/repo.profile.json` の `primary_docs` がエントリポイント）。
+
+## このリポジトリについて
+
+Ubuntu 24.04 LTS / GNOME 向けのシェルスクリプト・dotfiles 集。
+ハードウェア固有設定（バッテリー充電閾値等）は `scripts/core-t480s-settings/` に分離されており、
+それ以外のモジュールは機種を問わず利用できる。CI は存在しない。
+テストは `tests/` 配下に手動実行前提で存在する。
+詳細: [docs/L0_concept/concept.md](docs/L0_concept/concept.md)。
+
+## Custom / Command の使い分け（AI向けルール）
+
+- task.md: ドキュメント変更を伴う実装に特化。issue 自動生成〜実装〜ドラフト PR 作成まで。docs/* は変更しない。
+- patch.md: ドキュメント変更を伴わない軽微な修正に特化。issue/PR 不要。branch + commit → ユーザーが main へマージ。スコープが広がった場合は /task へエスカレーション。
+- docs-sync.md: git diff を事実として docs を最小更新し、ドラフト PR を公開する。HARD STOP 時は /init-docs を要求して終了する。
+- init-docs.md: repo の実態把握と設計ドキュメント再構築。重い初期化。docs-sync が説明不能になった時点でここに戻る。
+
+## このリポジトリ固有の注意点
+
+- `scripts/core-t480s-settings/apply-settings.sh` は TLP の充電閾値設定とサービス適用に `sudo` を要する（`apply-settings.sh:19-32`）。
+  AI が自律的にこれらを実行することは想定しない。実行内容の説明・修正案の提示まではAIの役割、実行はユーザー判断。
+- `curl | sh` / `wget | sudo tee` 形式のリモートインストーラ
+  （`scripts/core-tools/install.sh:58`（Docker GPGキー）, `:88`（mise）, `:99`（gh GPGキー）, `:128`（Claude Code））
+  を変更する際は、出典URLの正当性を必ず確認すること。
+- `applications/` と `gnome-extensions/` 配下の設定ファイルは、各 `install.sh` が
+  ホームディレクトリ（`~/.config/`、`~/.local/bin/` 等）へのシンボリックリンクとして
+  実機で使われている。これらのパス配下のファイルを編集すると、
+  即座に実機の挙動に影響する可能性がある。
+- コミット時は `git add -A` / `git add .` を使わず、変更ファイルを個別に
+  ステージングする。
+
+## Local Tooling Environment
+
+Observed by /init-docs on 2026-11-10:
+- gh: 2.102.0 (installed at /usr/bin/gh)
+- gh auth: logged in to github.com as ontheroadjp (keyring), SSH protocol
+- node: v24.16.0 (managed by mise, at ~/.local/share/mise/installs/node/24/bin/node)
+- npm: 11.13.0 (managed by mise)
+- Node runtime manager hints: mise confirmed active (mise use -g node@24 in use)
+
+Notes:
+- If `gh` operations fail with API schema or compatibility errors, check `gh --version` first. Prefer upgrading `gh` when possible; if upgrading is impossible, use an equivalent `gh api` REST call or GitHub Web UI for the affected operation.
+- Before npm operations, run `node --version` and `npm --version` to confirm Node.js and npm are available in the current shell. mise manages Node.js — if `node` is not found, ensure mise shims are in PATH or use `mise exec node@24 -- <command>`.
+- Do not install or upgrade `gh`, Node.js, or npm automatically without explicit user confirmation.
+
+<!-- BEGIN core-toolkit-for-claude (install.sh) -->
+# AGENTS.md
+
+このファイルは AI 運用の起点となる情報をまとめる。AI エージェントがこのリポジトリで作業する際はここを先に読む。
+指示がない限り日本語で対応すること。
+
+## リポジトリ情報の起点
+
+- AI の主起点は `docs/.ai/repo.profile.json` と `docs/L3_implementation/specification_summary.md`（見出し grep による絞り込み読み）。
+- `README.md` は人間向けの入口であり、起動時に必ず読む必要はない（必要な場合のみ参照する）。
+
+## インストール済みコマンド・テンプレートの参照
+
+workflow や skill 内の `commands/<name>.md` および `templates/<name>.md` は toolkit 資産を指す。対象リポジトリの root ではなく、実行 agent のインストール先から読む（委譲先へも同じ root を渡す）:
+- Claude Code: `.claude/commands/<name>.md` / `.claude/templates/<name>.md`
+- Codex CLI: `.codex/commands/<name>.md` / `.codex/templates/<name>.md`
+
+対象リポジトリ自身の `commands/` は toolkit 仕様として扱わない。テンプレート実体は `components/templates/`（`issue.md` / `pr.md` / `readme.md` / `log_ai_mistakes.md` / `log_workflow_stops.md`）。
+
+## Custom / Command の使い分け（AI向けルール）
+
+**方針や実装境界の対話的検討は `/mtg`、それ以外の単一・複数（1〜3件）issue 実装は直ちに `/work` を呼ぶこと。** 各コマンドの詳細仕様は該当 `commands/<name>.md` を正本とする。
+
+| コマンド | 役割・呼び出し境界 |
+|---|---|
+| `/work` (`work.md`) | 1〜3 issue の唯一の実装入口。atomic preflight・context 取得・routing・最終 cleanup を所有 |
+| `/work-multi` (`work-multi.md`) | 並行セッション用の隔離 worktree 入口（全並行セッションで使用）。中身は `/work` と同一 |
+| `/mtg` (`mtg.md`) | `agenda` issue の人間主導の対話・議事録。`/new-issue` や close は人間の明示指示のみ |
+| `/new-issue` (`new-issue.md`) | 任意の pre-`/work` 入口。アイデアから整形済み issue を作成（実装は行わない） |
+| `/triage-issues` (`triage-issues.md`) | open issue を現状 docs と照合・分類するスタンドアロン入口（操作は承認後のみ） |
+| `/task-manager` (`task-manager.md`) | `/work` から2〜3件の accepted issue を受ける internal orchestrator（直接起動しない） |
+| `/task` (`task.md`) | docs 変更ありの実装フロー（ordinary / delegated 共通）。Ready PR 後に親が Phase 3 を実行 |
+| `/review-merge` (`review-merge.md`) | 単発 read-only PR レビュー・CI/merge 検証・squash merge・`main` 同期・`close-issue` の正本（`/work` 非経由） |
+| `/close-issue` (`close-issue.md`) | issue および全 sub-issue が closed な親 chain を close するスタンドアロン入口（`/work` 非経由） |
+| `/patch` (`patch.md`) | docs 変更不要の軽微修正（issue/PR なし、branch + commit）。拡大時は `/task` へ昇格 |
+| `/docs-sync` (`docs-sync.md`) | git diff を事実として docs を最小更新（HARD STOP 時は `/init-docs` doc-only を自動実行） |
+| `/init-docs` (`init-docs.md`) | repo の実態把握と設計 docs 再構築。既存 L0 は一切変更しない |
+| `/rebuild-docs` (`rebuild-docs.md`) | 肥大化・陳腐化した `docs/` を L0 保護・承認付きで整理し `/init-docs`（doc-only）で再正規化するスタンドアロン入口 |
+| `/concept-maker` (`concept-maker.md`) | `docs/.ai/l0_candidates.md` からユーザー承認付きで L0 へ追記する唯一の経路 |
+
+## 重要な設計原則
+
+- **配布資産の原則**: 本リポジトリを SSOT とし、対象リポジトリへ symlink 配布する（ユーザー全体設定は `install_global.sh`）。
+- **L0（`docs/L0_concept/`）は 100% ユーザー管理**: AI の直接編集禁止。追記は `/concept-maker`（承認付き）のみ、`/init-docs` は未存在時の初回作成のみ。
+- **ルーティング単一質問**: 「この変更で `docs/*` への追加・変更・削除が必要か？」（不要 → `/patch`、必要 → `/task`、`agenda` → `/mtg`）。
+- **task のコミット形式**: `<type>(#<issue number>): <short description>`（Conventional Commits）。
+- **安全・事実優先**: ワークスペース退避は stash（破壊的操作禁止）。`git diff` が事実であり、AI の要約は補助情報。
+- **承認済みプランからの逸脱（Phase 1 の実装中のみ）**: 実装中に承認済みの方法・範囲・完了条件に従えない場合は、事後報告せず停止して再承認を得る。Phase 2 以降の異常とリポジトリ外操作は再承認ではなく停止して報告する（`commands/task.md` 参照）。規模・難しさ・リスクは黙って代替する理由にならない。ユーザー決定はプランと PR 本文に記録し、逸脱・未達は PR 本文と最終報告の先頭で事実どおり報告する。
+
+## リポジトリへの操作ルール（必須）
+
+### ファイル編集・追加・削除の操作
+**ファイルを編集・追加・削除する際は、必ず `/work` を実行すること。** 直接編集は禁止。
+
+### 一時ファイルの作成
+一時ファイルは原則 `/tmp/claude-code-kit/$SESSION_ID/` 配下のみに作成する（`/tmp` 直下は禁止、削除は OS の `/tmp` ポリシーに委ねる。Stop hook は完了時に state 領域のみ削除する）。永続成果物は作業計画で明示したリポジトリ内パスに置く。
+
+### 安全性が実行時変数に依存する危険操作（resolve-then-embed）
+`rm` 等の危険操作の対象パスが shell 変数に依存する場合、変数参照のまま実行せず2段階に分ける（`hooks/auto-approve-readonly.sh` の静的判定のため）:
+1. **解決ステップ**: 値を得る read-only コマンド（例: `echo "$SESSION_APPROVED"`）を実行する。
+2. **実行ステップ**: 得た値を変数ではなく**リテラル文字列**で次コマンドに埋め込む（例: `rm -f "<絶対パス>"`）。
+
+### 絞り込み読み（citation-based narrowed read）の検証
+`docs/L3_implementation/specification_summary.md` 等の大きい集約 doc は全文 Read せず、見出しを Grep で特定してから該当範囲のみ読む。citation（`根拠: <file>:<line-range>`）や見出し grep に基づく絞り込み読みでは、読み取った内容が期待する目印（見出し・関数名・キーワード等）を実際に含むか確認してから信頼する（stale citation 対策）。含まれない場合は Glob/Grep で再検索または全文 Read にフォールバックし、起点 doc が古い可能性を報告する。
+
+### /work フロー対象外の操作（git 管理操作）
+以下は実行前に理由を説明し、ユーザーの明示的な確認を取ること:
+- git 履歴の書き換え（`filter-repo` / `filter-branch` 等）
+- `git push --force`
+- ブランチの強制削除（`git branch -D`）
+- その他、不可逆または共有状態に影響する git 操作
+<!-- END core-toolkit-for-claude (install.sh) -->
