@@ -143,6 +143,7 @@ bash tests/test_install.sh
 bash tests/lint_shell.sh
 bash tests/test_dolphin_install.sh  # Dolphin のシステムエントリーが必要
 bash tests/test_launcher_install.sh
+bash tests/test_espanso_shortcut.sh
 
 # 各モジュールのユニット／インテグレーションテスト
 python3 -m unittest discover -s scripts/battery-alert/tests

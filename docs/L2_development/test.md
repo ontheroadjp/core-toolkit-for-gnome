@@ -9,6 +9,7 @@ bash tests/test_install.sh
 bash tests/lint_shell.sh
 bash tests/test_dolphin_install.sh
 bash tests/test_launcher_install.sh
+bash tests/test_espanso_shortcut.sh
 python3 -m unittest discover -s scripts/battery-alert/tests
 python3 -m unittest discover -s scripts/core-t480s-settings/tests
 python3 -m unittest discover -s applications/mpv-player/tests
@@ -22,6 +23,7 @@ bash scripts/vim-switch-us-input/tests/test-vim-switch-us-input.sh
 | `tests/lint_shell.sh` | リポジトリ内の全 `install.sh` と `install-all.sh` の構文 | 同上 |
 | `tests/test_dolphin_install.sh` | desktop entry の生成、再実行、編集済み entry の保護 | システムに Dolphin の desktop entry があること |
 | `tests/test_launcher_install.sh` | Chrome・YouTube ランチャーの導入、再実行、desktop entry とアイコンの解決、Chrome の起動 | なし（`desktop-file-validate` があれば使用） |
+| `tests/test_espanso_shortcut.sh` | espanso トグルのショートカット登録、既存ショートカットとキーの保持、再実行、設定を読めない場合の中断 | なし |
 | `scripts/battery-alert/tests/` | しきい値、通知済み状態、通知判定 | なし |
 | `scripts/core-t480s-settings/tests/` | 充電閾値の更新、無関係な設定の保持、再実行 | なし |
 | `applications/mpv-player/tests/` | 引数、メディア検出、playlist、mpv コマンド、削除フロー | なし |
