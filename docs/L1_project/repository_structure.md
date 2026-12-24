@@ -9,6 +9,7 @@
 ├── gnome-extensions/    # GNOME Shell を操作するトリガースクリプト
 ├── scripts/             # デスクトップ設定、汎用ツール導入、常駐・補助スクリプト
 ├── tests/               # リポジトリ横断のインストーラテスト
+├── logs/                # AI 運用ログ（ミスとワークフロー停止の記録）
 └── docs/                # 設計ドキュメント（L0〜L3）と repo.profile.json
 ```
 
