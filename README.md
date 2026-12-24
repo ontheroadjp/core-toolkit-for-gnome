@@ -16,13 +16,13 @@ Ubuntu / GNOME が動作する環境であれば機種を問わず利用でき�
 - `scripts/core-tools/install.sh` — 汎用CLIツール一式（git, gh, tmux, fzf, bat,
   gocryptfs, Docker Engine, mise+Node.js, ghq, Claude Code, Codex CLI 等）を `apt` および
   各公式インストーラ経由で導入。各アプリ固有のインストールは
-  `applications/*/install.sh` が担い、`install.sh`（ルート）で一括実行できる。
+  `applications/*/install.sh` が担い、`install-all.sh` で一括実行できる。
 - `applications/alacritty/` — Alacritty 設定 + 3種類の配色テーマ
   （tokyo-night / tokyo-night-storm / dracula）。`install.sh` で
   `~/.config/alacritty` へのシンボリックリンクを配置する。
 - `gnome-extensions/gnome-overview-toggle/` — GNOME Shell の Activities Overview
   を `gdbus` でトグルするスクリプト（カスタムキーバインド用）。`install.sh` で
-  `~/.local/bin/gnome-overview-toggle` へのシンボリックリンクと GNOME ショートカット登録を行う。
+  `~/.local/bin/gnome-overview-toggle` へのシンボリックリンクと GNOME カスタムショートカットの設定を行う。
 - `scripts/battery-alert/` — バッテリー残量低下を `notify-send` で通知する
   Python スクリプト。`.env` でしきい値（複数指定可）とポーリング間隔を
   設定可能。systemd ユーザータイマーで常駐プロセスなしに定期実行する。
@@ -43,7 +43,7 @@ Ubuntu / GNOME が動作する環境であれば機種を問わず利用でき�
   D-Bus 経由で US 切替を依頼するシェルスクリプト。
 - `scripts/vim-switch-us-input/` — Vim の Insert mode 終了時に
   `fep-switcher@local` へ D-Bus 経由で US 切替を依頼する Vim plugin。
-- `applications/espanso/` — espanso テキスト展開設定。`@@1975` などのトリガーを
+- `applications/espanso/` — espanso テキスト展開設定。トリガーを定型文や
   メールアドレス等に展開する（Wayland 対応 Inject backend）。`install.sh` で
   `~/.config/espanso` へのシンボリックリンクと `espanso-toggle` スクリプトを配置する。
 - `applications/keyd/` — keyd キーリマッパー設定。`install.sh` で `/etc/keyd` へ
@@ -81,7 +81,7 @@ cd ~/WORKSPACE/gnome-toolkit
 # install-all.sh には含まれない個別インストール
 ./applications/youtube/install.sh                    # 前提: applications/chrome/install.sh 実行済み
 ./gnome-extensions/search-light/install.sh            # 前提: fep-switcher@local 拡張が有効
-./gnome-extensions/gnome-overview-toggle/install.sh   # コメントアウトを解除して実行
+./gnome-extensions/gnome-overview-toggle/install.sh   # ショートカット枠 custom0 を上書きする
 ```
 
 詳細は [docs/L2_development/operation_model.md](docs/L2_development/operation_model.md) を参照。
@@ -98,7 +98,7 @@ cd ~/WORKSPACE/gnome-toolkit
 # ThinkPad 固有: バッテリー充電閾値の設定（sudo 必須）
 ./scripts/core-t480s-settings/apply-settings.sh
 
-# mpv music/video launcher のインストール（sudo不要）
+# mpv music/video launcher のインストール（パッケージ導入に sudo が必要）
 applications/mpv-player/install.sh
 mpv-player music   # または: mpv-player video
 
@@ -120,7 +120,7 @@ Plug 'ontheroadjp/core-toolkit-for-gnome', { 'rtp': 'scripts/vim-switch-us-input
 ```
 
 Alacritty の配色テーマを切り替えるには、
-`.config/alacritty/alacritty.toml` の `import` 行のコメントを入れ替える
+`applications/alacritty/alacritty.toml` の `import` 行のコメントを入れ替える
 （`live_config_reload = true` のため保存と同時に反映される）。
 
 詳細な手順・前提条件は
@@ -128,7 +128,7 @@ Alacritty の配色テーマを切り替えるには、
 
 ## Configuration
 
-- Alacritty の配色テーマは `.config/alacritty/theme/*.toml` に3種類用意されており、
+- Alacritty の配色テーマは `applications/alacritty/theme/*.toml` に3種類用意されており、
   `alacritty.toml` の `import` 行で切り替える（GUIやコマンドでの切り替え機構はない）。
 - バッテリー充電のしきい値は `scripts/core-t480s-settings/apply-settings.sh` で
   TLP に開始 70%・停止 85% として設定し、再起動後も適用する。
@@ -149,6 +149,7 @@ bash tests/test_dolphin_install.sh  # Dolphin のシステムエントリーが�
 
 # 各モジュールのユニット／インテグレーションテスト
 python3 -m unittest discover -s scripts/battery-alert/tests
+python3 -m unittest discover -s scripts/core-t480s-settings/tests
 python3 -m unittest discover -s applications/mpv-player/tests
 bash scripts/voice-input/tests/test_voice_input.sh
 bash scripts/vim-switch-us-input/tests/test-vim-switch-us-input.sh
@@ -157,8 +158,8 @@ bash scripts/vim-switch-us-input/tests/test-vim-switch-us-input.sh
 ## Design Principles
 
 - ハードウェア固有の設定（バッテリー充電閾値等）は `scripts/core-t480s-settings/` に分離する。それ以外のモジュールは Ubuntu / GNOME 環境であれば機種を問わず利用できる。
-- シェルスクリプト（bash / sh）のみで構成し、専用の言語・ビルドツール・
-  パッケージマネージャは導入しない。
+- シェルスクリプトを主体とし、必要に応じて Python を使う。専用のビルドツールや
+  プロジェクト用のパッケージマネージャは導入しない。
 - パッケージ導入は OS 標準の `apt` を第一手段とし、`apt` にないものは
   各ツール公式の手順を個別に踏む。
 - アプリケーションロジック（DB・API・フロントエンド）はこのリポジトリの
@@ -172,5 +173,5 @@ bash scripts/vim-switch-us-input/tests/test-vim-switch-us-input.sh
 
 - [docs/L0_concept/](docs/L0_concept/) — コンセプト・ポリシー
 - [docs/L1_project/](docs/L1_project/) — プロジェクト概要・リポジトリ構造
-- [docs/L2_development/](docs/L2_development/) — 運用手順・整合性確認
+- [docs/L2_development/](docs/L2_development/) — 運用手順・整合性確認・テスト
 - [docs/L3_implementation/](docs/L3_implementation/) — 実装仕様サマリ

@@ -1,6 +1,7 @@
 #!/bin/sh
 
 # keyd Operations When Called as root
+# FepSwitcher runs these via `sudo -n`, so no nested sudo is needed.
 case "$1" in
   --keyd-us)
     exec /usr/local/bin/keyd bind 'main.k = k' >/dev/null
@@ -13,6 +14,8 @@ case "$1" in
 esac
 
 # Normal FEP Switching
+# Do not sync keyd here: FepSwitcher does it on every switch, which also covers
+# callers that bypass this script (Vim, tmux, window focus).
 case "$(ibus engine)" in
   mozc-jp)
     # Mozc -> US

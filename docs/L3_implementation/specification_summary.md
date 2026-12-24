@@ -1,260 +1,142 @@
 # 実装仕様サマリ
 
-DB・APIは存在しないため `database.md` / `api.md` は生成していない
-（生成条件: DB/APIの実装が存在する場合のみ。本リポジトリには該当実装なし）。
+ファイルをまたぐ仕様と設計判断をまとめる。ファイル内で完結する設計理由は、各コードのコメントを参照。
+データベースと API サーバーは存在しない。
 
-## 1. `scripts/core-gnome-settings/apply-settings.sh` — GNOME 設定スクリプト
+## 1. インストーラ共通の設計
 
-機種不問の GNOME 設定を適用する。Mozc の IBus 設定を更新し、起動時の入力モードを
-ひらがなにする（`apply-settings.sh:3-25`）。以下の `gsettings` 設定に加え、
-入力切替のカスタムキーバインドと sudoers ルールを登録する。設定一覧:
+- **一括導入**: `install-all.sh` は各処理を `run_step` で包み、失敗しても後続を続ける。
+  1件でも失敗すれば終了コード 1 を返す（`install-all.sh:6-15,124`）。
+  個別インストーラが終了コードで示さない失敗は検出できない。
+- **責務の分離**: 設定ファイルを持たない汎用ツールは `scripts/core-tools/install.sh`、
+  アプリ固有のパッケージと設定は `applications/*/install.sh` が担う。
+- **シンボリックリンク配置**: 設定ディレクトリ自体をリポジトリへリンクするため、編集が再インストールなしで反映される。
+  リポジトリを移動するとリンクは切れる。
+- **既存設定の保護**: リンク先が別の場所を指す場合や実ファイルの場合は、上書きせずエラーにする
+  （例: `applications/alacritty/install.sh:7-12`、`install-all.sh:18-30`）。
 
-| schema.key | 値 | 行 |
+## 2. 汎用ツールの導入（`scripts/core-tools/`）
+
+`set -euo pipefail` により、最初の失敗で停止する（`scripts/core-tools/install.sh:2`）。
+
+| 手段 | 対象 | 再実行時 |
 |---|---|---|
-| `org.gnome.desktop.interface enable-animations` | `true` | `apply-settings.sh:30` |
-| `org.gnome.desktop.peripherals.keyboard repeat` | `true` | `apply-settings.sh:38` |
-| `org.gnome.desktop.peripherals.keyboard delay` | `180` | `apply-settings.sh:39` |
-| `org.gnome.desktop.peripherals.keyboard repeat-interval` | `10` | `apply-settings.sh:40` |
-| `org.gnome.desktop.wm.keybindings switch-input-source` | reset (default); fep-toggle はカスタムキーで登録 | `apply-settings.sh:43-47,89-129` |
-| `org.gnome.desktop.wm.keybindings switch-windows` | `['<Alt>Tab', '<Control>Tab']` | `apply-settings.sh:53` |
-| `org.gnome.desktop.wm.keybindings switch-windows-backward` | `['<Shift><Alt>Tab', '<Shift><Control>Tab']` | `apply-settings.sh:54` |
-| `org.gnome.desktop.wm.keybindings switch-panels` | reset (default) | `apply-settings.sh:55` |
-| `org.gnome.desktop.wm.keybindings switch-panels-backward` | reset (default) | `apply-settings.sh:56` |
-| `org.gnome.desktop.wm.keybindings switch-to-workspace-1` | `['<Control>1']` | `apply-settings.sh:61` |
-| `org.gnome.desktop.wm.keybindings switch-to-workspace-2` | `['<Control>2']` | `apply-settings.sh:62` |
-| `org.gnome.desktop.wm.keybindings switch-to-workspace-3` | `['<Control>3']` | `apply-settings.sh:63` |
-| `org.gnome.desktop.wm.keybindings switch-to-workspace-4` | `['<Control>4']` | `apply-settings.sh:64` |
-| `org.gnome.desktop.wm.preferences mouse-button-modifier` | `'<Ctrl>'` | `apply-settings.sh:69` |
-| `org.gnome.desktop.interface font-hinting` | `'full'` | `apply-settings.sh:76` |
-| `org.gnome.desktop.interface font-antialiasing` | `'grayscale'` | `apply-settings.sh:77` |
+| apt | 開発基盤、システムユーティリティ、監視ツール、GNOME Shell Extension Manager | apt の冪等性に任せる |
+| Docker 公式 apt リポジトリ | Docker Engine。ユーザーを `docker` group に追加する | 同上 |
+| 公式インストーラなど | mise、gh、ghq、Claude Code、Codex CLI | `command -v` で導入済みならスキップ |
 
-コメントアウトされた未採用候補（`apply-settings.sh:73-74`）も
-ファイル内に残されている（フォント設定の別値）。
+- Codex CLI は mise が管理する Node.js 24 で導入するため、mise より後に処理する。
+- `docker` group は root 相当の権限を持つため、実行時に警告を表示する（`scripts/core-tools/install.sh:78-80`）。
 
-## 1a. `scripts/core-t480s-settings/apply-settings.sh` — ThinkPad 固有設定スクリプト
+## 3. GNOME 設定（`scripts/core-gnome-settings/apply-settings.sh`）
 
-TLP の設定を更新し、サービスを有効化して適用する。TLP と `sudo` が必要。
-
-| TLP 設定 | 値 | 行 |
+| 処理 | 内容 | 根拠 |
 |---|---|---|
-| `START_CHARGE_THRESH_BAT0` | `70` | `apply-settings.sh:23` |
-| `STOP_CHARGE_THRESH_BAT0` | `85` | `apply-settings.sh:24` |
+| Mozc | 起動時の入力モードをひらがなにし、他の設定は保持する | `:4-25` |
+| キーボード | リピートの遅延 180 ms、間隔 10 ms | `:38-40` |
+| ウィンドウ・ワークスペース | Ctrl+Tab / Alt+Tab で切替、Ctrl+1〜4 で移動、Ctrl+ドラッグで操作 | `:53-69` |
+| 表示 | アニメーション有効、ヒンティング `full`、アンチエイリアス `grayscale` | `:30,76-77` |
+| FEP トグル | キー登録と sudoers ルール（次節） | `:89-164` |
 
-設定は TLP により再起動後も適用される。
+キー登録と sudoers ルールは冪等で、設定済みなら変更しない。
 
-## 2. `scripts/core-tools/install.sh` — 汎用ツール導入スクリプト
+## 4. FEP 入力ソース切替
 
-このリポジトリに設定ファイルが存在しないツールのインストールを担う（10 ステップ）。
-各アプリのパッケージインストール（`keyd`, `mpv`, `ffmpeg`, `yt-dlp`, `espanso`, `google-chrome`）は
-各 `applications/*/install.sh` が担う。
-
-### apt 経由（存在チェックなし、無条件実行）
-
-- 開発基盤: `build-essential curl unzip tree git tmux fzf bat vim-gtk3 jq yq`
-  (`scripts/core-tools/install.sh:9-21`)
-- システムユーティリティ: `hyperfine rclone gocryptfs`
-  (`scripts/core-tools/install.sh:27-30`)
-  - `gpaste-2 gir1.2-gpaste-2` は `|| echo` で失敗を無視（`scripts/core-tools/install.sh:32`）
-- システム監視: `htop ncdu nethogs iftop whois arp-scan` (`scripts/core-tools/install.sh:38-44`)
-- GNOME 拡張管理: `gnome-shell-extension-manager` (`scripts/core-tools/install.sh:50`)
-- Docker Engine: Docker 公式 apt repository を登録し、
-  `docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin` を導入
-  (`scripts/core-tools/install.sh:55-73`)
-  - `docker` group がなければ作成し、`$USER` を追加する
-    (`scripts/core-tools/install.sh:74-79`)。反映にはログアウト/ログインまたは `newgrp docker` が必要。
-
-### 条件付きインストール（`command -v` で存在確認）
-
-| ツール | 確認方法 | インストール手段 |
-|---|---|---|
-| `mise` + Node.js 24 | `command -v mise` | `curl https://mise.run \| sh`、その後 `mise use -g node@24` |
-| `gh` | `command -v gh` | apt キーリング登録 + apt install |
-| `ghq` | `command -v ghq` | GitHub Releases から zip 取得 → `/usr/local/bin` へ配置 |
-| `claude` | `command -v claude` | `curl -fsSL https://claude.ai/install.sh \| bash` |
-| `codex` | `command -v codex` | `mise exec node@24 -- npm install -g @openai/codex` |
-
-## 3. `applications/alacritty/alacritty.toml` — Alacritty 設定
-
-- `import`: アクティブテーマは `theme/tokyo-night.toml`
-  （`alacritty.toml:5`、`dracula.toml` は同ファイル6行目でコメントアウト）
-- `live_config_reload = true`（`alacritty.toml:9`）
-- フォント: T480s向けに `monospace` size 12、`offset = {x=1, y=6}`
-  （`alacritty.toml:20-29`）。MBP15向け設定は丸ごとコメントアウト
-  （`alacritty.toml:38-43`）。
-- ウィンドウ: 装飾なし(`decorations = "None"`)、`Windowed` 起動
-  （`alacritty.toml:46-50`）。
-- カラー: `colors.primary` の背景/前景を個別オーバーライドしつつ、
-  一部の `normal`/`bright` 色のみ上書き（`alacritty.toml:56-80`）。
-  上書きされていない色はインポート先テーマ(`tokyo-night.toml`)の値を使う
-  （Alacrittyの`import`は浅いマージである前提。alacritty側の仕様であり
-  本リポジトリ内では検証不能 — 未確認）。
-- キーバインド: `Ctrl+Shift+F12` でシンプルフルスクリーン切替、
-  `Ctrl+↑/↓` でフォントサイズ変更（`alacritty.toml:84-88`）。
-
-### テーマファイル（`theme/*.toml`）
-
-3ファイルとも `[colors.primary/normal/bright]` のみを定義する
-パレット専用ファイル（24〜76行）。`tokyo-night.toml` と
-`tokyo-night-storm.toml` は背景色のみが異なる（`0x1a1b26` vs `0x24283b`、
-各ファイル2行目）。
-
-## 4. `gnome-extensions/gnome-overview-toggle/gnome-overview-toggle` — Overview トグル
+入力ソースの切替と keyd の状態同期を D-Bus サービスに集約し、イベントごとの独立したクライアントから呼び出す。
 
 ```
-gdbus call --session --dest org.gnome.Shell \
-  --object-path /org/gnome/Shell \
-  --method org.freedesktop.DBus.Properties.Get \
-  org.gnome.Shell OverviewActive
+Ctrl+Space ─ keyd ─ Scroll_Lock ─ GNOME shortcut ─ fep-toggle ─┐
+端末へのフォーカス ─ app-switch-us-input ──────────────────────┤
+tmux pane 切替 ─ switch-input-to-us ───────────────────────────┼─ FepSwitcher (D-Bus)
+Vim InsertLeave ─ vim-switch-us-input ─────────────────────────┤     ├─ 入力ソースを切替
+search-light 起動 ─ trigger-search-light ──────────────────────┘     └─ sudo -n fep-toggle --keyd-*
 ```
-で現在値を取得し、`true`/`false` を反転させて
-`org.freedesktop.DBus.Properties.Set` で書き戻す。
-外部コマンド依存は `gdbus` のみ。
 
-`gnome-extensions/gnome-overview-toggle/install.sh` が
-`~/.local/bin/gnome-overview-toggle` へシンボリックリンクを作成し、
-GNOME カスタムキーバインドを登録する。
+### 構成要素
 
-## 5. `scripts/battery-alert/` — バッテリー低下通知
-
-oneshot の Python スクリプト（`battery_alert.py`、標準ライブラリのみ）を
-systemd timer が定期実行する構成（常駐プロセスなし）。
-
-| 項目 | 内容 | 根拠 |
+| 要素 | 役割 | 根拠 |
 |---|---|---|
-| バッテリー検出 | `/sys/class/power_supply/BAT*` をソートして先頭を採用 | `battery_alert.py` `find_battery_path` |
-| 通知しきい値 | `.env` の `NOTIFY_THRESHOLDS`（カンマ区切り、デフォルト `50`） | `battery_alert.py` `parse_thresholds`、`.env.example` |
-| 通知タイミング | 放電中（`status == "Discharging"`）に各しきい値を初めて下回った時点で、**最も低い**（現在容量に最も近い）しきい値のみ1回通知。同時に複数しきい値を越えた場合も通知は1件のみ（サスペンド復帰時の連続ダイアログを防止）。越えた全しきい値は状態ファイルに記録し再通知しない。充電に戻ると状態ファイルをクリアし、次の放電サイクルで再通知 | `battery_alert.py` `run` / `thresholds_to_notify` / `clear_state` |
-| 状態管理 | `/tmp` 配下の状態ファイル（`battery-alert.state`）に通知済みしきい値を保存 | `battery_alert.py` `STATE_FILE` / `save_notified_thresholds` |
-| ポーリング間隔 | `.env` の `POLL_INTERVAL`（デフォルト `120` 秒）。`battery_alert.py` 自身は読まない。`install.sh` が `battery-alert.timer` テンプレートの `__POLL_INTERVAL__` を置換して `~/.config/systemd/user/` に書き出す | `install.sh`、`.config/systemd/user/battery-alert.timer` |
-| 通知方法 | `notify-send -u critical` | `battery_alert.py` `send_notification` |
-| テスト | `tests/test_battery_alert.py`（`unittest`、20件） | ファイル内容確認済み |
+| `scripts/fep-switcher/` | `SwitchToUs()` / `SwitchToJa()` を公開する。有効化時は US に切り替える | `scripts/fep-switcher/extension.js:16-40,79-91` |
+| `applications/keyd/fep-toggle.sh` | 引数なしでは `ibus engine` を見て US と Mozc を切り替える。`--keyd-us` / `--keyd-mozc` では keyd の `k` バインドを変える | `applications/keyd/fep-toggle.sh` |
+| `applications/keyd/default.conf` | Ctrl+Space を Scroll_Lock に変換する | `applications/keyd/default.conf:45` |
+| `scripts/app-switch-us-input/` | 端末アプリへのフォーカスを検知する | `scripts/app-switch-us-input/extension.js:6-20,59-84` |
+| `scripts/tmux-switch-us-input/` | tmux hook から呼ばれる。失敗しても表示しない | `scripts/tmux-switch-us-input/switch-input-to-us:4-8` |
+| `scripts/vim-switch-us-input/` | Vim job で非同期に呼び出す。`+job` が必要 | `scripts/vim-switch-us-input/plugin/vim-switch-us-input.vim:15-33` |
+| `gnome-extensions/search-light/` | US に切り替え、50 ms 待って search-light をトグルする | `gnome-extensions/search-light/trigger-search-light:4-15` |
 
-## 6. `applications/mpv-player/` — mpv music/video launcher
+### 設計判断
 
-`mpv-player.py` は標準ライブラリのみの Python スクリプトで、`music`/`video`
-いずれかを引数に取る。対象ディレクトリは実行時のカレントディレクトリ（cwd、
-再帰検索）で、playlist の保存先は `<cwd>/playlist/mpv-player.m3u`。インストール後は
-`mpv-player music` / `mpv-player video` で実行する
-（`applications/mpv-player/install.sh` が `~/.local/bin/mpv-player` へシンボリックリンクを作成）。
+- **keyd 同期は FepSwitcher が担う**: Vim や tmux は `fep-toggle` を経由しないため、
+  クライアント側で同期すると漏れが生じる。
+- **`kj` による Escape は Mozc 時だけ有効**: `keyd bind` で動的に切り替え、US 入力中の誤発火を防ぐ。
+  この状態は keyd の reload や再起動で失われ、次の切替時に同期される。
+- **Ctrl+Space は Scroll_Lock に変換する**: Mozc の変換中は IBus が Ctrl+Space を先に受け取り、
+  GNOME のショートカットに届かない。keyd は IBus より手前で動くため、この影響を受けない。
+- **GNOME 標準の `switch-input-source` は使わない**: 切替は US と Mozc の2択になる。
+  3つ以上の入力ソースを使う場合は、別の切替手段が必要になる。
+- **NOPASSWD の対象は `/usr/local/bin/fep-toggle` だけに限る**: 拡張が `sudo -n` で keyd を操作するために必要
+  （`scripts/core-gnome-settings/apply-settings.sh:137-161`）。
+  リンク先はリポジトリ内のスクリプトなので、このファイルの変更は root で実行される内容の変更になる。
 
-| 項目 | 内容 | 根拠 |
+### 制限
+
+- `SwitchToUs()` / `SwitchToJa()` は、対象の入力ソースが見つからなくても keyd の同期を行う。
+- keyd の同期は完了を待たず、起動に失敗した場合もログにしか残らない。
+
+## 5. ThinkPad の充電閾値（`scripts/core-t480s-settings/`）
+
+`/etc/tlp.conf` の BAT0 の閾値を開始 70%、停止 85% に置き換え、他の設定は保持する。
+TLP が設定を適用するため、再起動後も維持される（`scripts/core-t480s-settings/apply-settings.sh:19-32`）。
+
+## 6. バッテリー低下通知（`scripts/battery-alert/`）
+
+- systemd timer が oneshot の `battery_alert.py` を定期実行する。常駐プロセスはない。
+- 放電中に `NOTIFY_THRESHOLDS`（既定 50）の未通知のしきい値を下回ると、最も低いものだけを通知する。
+  充電中などの放電以外の状態になると、通知済みの記録を消す
+  （`scripts/battery-alert/battery_alert.py:91-116`）。
+- `POLL_INTERVAL`（既定 120 秒）は Python ではなく、`install.sh` が timer のテンプレートに埋め込む。
+
+## 7. 音声入力（`scripts/voice-input/`）
+
+```
+Ctrl+Shift+= ─ voice-input.sh ─ arecord ─ whisper-server (127.0.0.1:8178) ─ wl-copy
+```
+
+- **モデルの常駐**: リクエストごとの読み込みを避けるため、systemd ユーザーサービスで
+  `whisper-server` を常駐させる。その分、メモリを使い続ける。
+- **トグル**: PID ファイルの録音プロセスが生きていれば停止して文字起こしし、なければ録音を始める
+  （`scripts/voice-input/voice-input.sh:85-91`）。
+- **責務の範囲**: クリップボードへのコピーまで行い、貼り付けは利用者に任せる。
+- **失敗時**: サーバーに接続できない場合は通知して終了し、CLI では代替しない
+  （`scripts/voice-input/voice-input.sh:62-72`）。
+- **固定値**: ポートはサービス定義に固定しており、他のプロセスが使用中だと起動できない。
+
+## 8. mpv ランチャー（`applications/mpv-player/`）
+
+- `mpv-player music` は音声だけ、`mpv-player video` は映像も再生する。モードごとに対象の拡張子を分ける
+  （`applications/mpv-player/mpv-player.py:12-49`）。
+- カレントディレクトリを再帰検索し、fzf で選んだ結果を `<cwd>/playlist/mpv-player.m3u` に上書きする。
+- `-d` / `--delete` は、確認後に選択したファイルを完全に削除する。既定は中止
+  （`applications/mpv-player/mpv-player.py:256-284`）。
+
+## 9. Chrome CDP と YouTube ランチャー
+
+- `google-chrome-cdp` は通常の Chrome とプロファイルとデスクトップ ID を分け、ポート 9222 で CDP を公開する
+  （`applications/chrome/google-chrome-cdp:5-12`）。
+- `youtube` は CDP で既存の YouTube タブを探し、あれば遷移させて前面に出す。
+  CDP に接続できない場合やタブがない場合は `google-chrome-cdp` を起動する
+  （`applications/youtube/youtube:13-81`）。
+- WebSocket は外部ライブラリを使わず、Python 標準ライブラリで実装している。
+- **制限**: `google-chrome-cdp` を特定ユーザーの絶対パスで呼び出すため、他のユーザー環境では起動できない
+  （`applications/youtube/youtube:14,79`）。
+
+## 10. その他のアプリ設定
+
+| 対象 | 仕様 | 根拠 |
 |---|---|---|
-| メディア検出 | 実行時のカレントディレクトリ配下を再帰検索し、モードごとの拡張子（`music`: `MUSIC_EXTENSIONS`、`video`: `VIDEO_EXTENSIONS`）のみを対象にする | `mpv-player.py` `MEDIA_EXTENSIONS_BY_MODE` / `discover_media_files` |
-| 個別選択 | 検出したメディアを `fzf --multi` に渡し、選択されたファイルで playlist を作成 | `mpv-player.py` `select_media_with_fzf` / `create_playlist_from_selection` |
-| 検索結果再生 | `fzf` を開き、Enter 時点で絞り込まれている候補を `select-all+accept` で全件受け取って playlist を作成。検索語なしの場合は全候補が対象 | `mpv-player.py` `select_filtered_media_with_fzf` / `create_playlist_from_search` |
-| 前回 playlist | 既存の `mpv-player.m3u` に実エントリがある場合のみ再生へ進む | `mpv-player.py` `playlist_has_entries` / `replay_existing_playlist` |
-| 再生方法 | `mpv --playlist=<playlist>` を実行。`music` モードのみ `--no-video` を付与（`video` は映像を表示）。リピートは `--loop-playlist=inf`、ランダムは `--shuffle` を追加 | `mpv-player.py` `build_mpv_command` / `play_playlist` |
-| 削除（`-d`/`--delete`） | 通常の再生フローの代わりに fzf で複数選択させ、`Delete N file(s)? [y/N]` 確認後（`y`/`yes` 以外はキャンセル）にのみ `Path.unlink()` で即時削除（ゴミ箱は経由しない） | `mpv-player.py` `parse_args` / `confirm_deletion` / `delete_selected_files` / `run_delete` |
-| インストール | `~/.local/bin/mpv-player` を `mpv-player.py` へのシンボリックリンクとして作成 | `applications/mpv-player/install.sh` |
-| テスト | `tests/test_mpv_player.py`（`unittest`、31件） | ファイル内容確認済み |
-
-## 7. FEP 入力ソース切替（4コンポーネント構成）
-
-GNOME 入力ソースの切替を「コア D-Bus サービス」と「イベントクライアント」に分離した構成。
-
-### `scripts/fep-switcher/` — コア（D-Bus サービス）
-
-| 項目 | 内容 | 根拠 |
-|---|---|---|
-| 役割 | D-Bus サービス `org.gnome.Shell.Extensions.FepSwitcher` を公開し、入力ソース切替と keyd の `k` バインド同期を行う | `fep-switcher/extension.js` |
-| 有効化時 | GNOME の入力履歴で US を先頭にし、US 入力を有効化する | `fep-switcher/extension.js:16-29` |
-| メソッド | `SwitchToUs()`: xkb:us を activate / `SwitchToJa()`: ibus:mozc-jp を activate。いずれも直後に `_syncKeyd()` を呼び、`sudo -n /usr/local/bin/fep-toggle --keyd-us\|--keyd-mozc` で keyd の `k` バインド（Mozc 時のみ有効な `kj`→Escape コンボ）を同期する | `fep-switcher/extension.js:41-75` |
-| インストール | ルート `install-all.sh` が `~/.local/share/gnome-shell/extensions/fep-switcher@local` へ symlink 作成 | `install-all.sh:18-29,86` |
-
-### `scripts/app-switch-us-input/` — ウィンドウフォーカスクライアント
-
-| 項目 | 内容 | 根拠 |
-|---|---|---|
-| 役割 | `notify::focus-window` を監視し端末アプリへのフォーカス時に `SwitchToUs()` を呼ぶ | `app-switch-us-input/extension.js` |
-| 呼び出し方法 | `Gio.DBus.session.call()` で `fep-switcher@local` の `SwitchToUs()` を呼び出す | `app-switch-us-input/extension.js:72-79` |
-| インストール | ルート `install-all.sh` が `~/.local/share/gnome-shell/extensions/app-switch-us-input@local` へ symlink 作成 | `install-all.sh:18-29,91` |
-
-### `scripts/tmux-switch-us-input/` — tmux pane クライアント
-
-| 項目 | 内容 | 根拠 |
-|---|---|---|
-| 役割 | tmux `after-select-pane` フックから `SwitchToUs()` を呼ぶ bash スクリプト | `switch-input-to-us` |
-| 呼び出し方法 | `gdbus call` で `fep-switcher@local` の `SwitchToUs()` を呼び出す | `switch-input-to-us:3-7` |
-| エラー処理 | `>/dev/null 2>&1` で stdout/stderr を抑制（拡張無効時も静かに失敗） | `switch-input-to-us:7` |
-| インストール | ルート `install-all.sh` が `~/.local/bin/switch-input-to-us` へ symlink 作成 | `install-all.sh:33-35,96` |
-| tmux 連携 | `~/.tmux.conf` に `set-hook -g after-select-pane 'run-shell "switch-input-to-us"'` をユーザーが手動追記 | `install-all.sh` の Manual steps 表示 |
-
-### `scripts/vim-switch-us-input/` — Vim Insert mode クライアント
-
-| 項目 | 内容 | 根拠 |
-|---|---|---|
-| 役割 | Vim が Insert mode を離れたとき `SwitchToUs()` を呼ぶ | `plugin/vim-switch-us-input.vim:30-33` |
-| 呼び出し方法 | `job_start()` から reply を待たない `dbus-send` を起動し、`fep-switcher@local` を直接呼ぶ | `plugin/vim-switch-us-input.vim:6-27` |
-| エラー処理 | D-Bus の stdin/stdout/stderr を切り離し、入力切替失敗が Vim 操作を妨げない best-effort 動作 | `plugin/vim-switch-us-input.vim:21-27` |
-| インストール | vim-plug の `rtp` オプションで `scripts/vim-switch-us-input` を runtime path に追加 | README.md Usage |
-| テスト | 偽の `dbus-send` を使い `InsertLeave` 発火時の呼び出し引数を検証 | `tests/test-vim-switch-us-input.sh` |
-
-## 8. `scripts/voice-input/` — オフライン音声入力
-
-GNOME カスタムショートカット（`Ctrl+Shift+=`）で録音をトグルし、
-whisper.cpp で文字起こしした結果を Wayland クリップボードにコピーする。
-
-| 項目 | 内容 | 根拠 |
-|---|---|---|
-| 録音 | `arecord -f S16_LE -r 16000 -c 1` で 16kHz モノラル WAV を `/tmp/voice-input-record.wav` に保存 | `voice-input.sh` `_start_recording` |
-| トグル管理 | `/tmp/voice-input.pid` に録音プロセスの PID を保存。toggle 呼び出し時に PID の生死で start/stop を切り替え | `voice-input.sh` `_toggle` |
-| 文字起こし | `127.0.0.1:8178` で常駐する `whisper-server` の `/inference` へWAVをmultipart送信。既定言語は日本語、レスポンスはtext | `voice-input.sh` `_stop_and_transcribe` |
-| 常駐サービス | systemdユーザーサービスとしてbaseモデルを読み込み、異常終了時は2秒後に再起動 | `voice-input-whisper.service` |
-| 出力フィルタ | `grep -v '^\['` で特殊トークン行を除去、複数行を空白で結合 | `voice-input.sh:72` |
-| クリップボード | `wl-copy` に渡す（Wayland 環境）。自動ペーストは行わない | `voice-input.sh` `_stop_and_transcribe` |
-| 通知 | 通知IDを保存し、`notify-send -r` で録音中・文字起こし中・完了を同一通知上で更新 | `voice-input.sh` `_notify` |
-| ビルド先 | `~/.local/lib/whisper.cpp/build/bin/` | `install.sh` `_build_whisper` |
-| モデル | `~/.local/share/whisper-models/ggml-base.bin`（~142MB）を HuggingFace から取得 | `install.sh` `_download_model` |
-| サービス登録 | unitを `~/.config/systemd/user/` へリンクし、daemon-reload後にenable/start | `install.sh` `_install_whisper_service` |
-| ショートカット登録 | `gsettings` で次の空き custom スロットに登録。`voice-input.sh` が既登録ならスキップ（冪等） | `install.sh` `_register_gnome_shortcut` |
-| テスト | 外部コマンドをBash関数でモックし、成功時のHTTP・クリップボード処理とサーバー停止時のエラーを検証 | `tests/test_voice_input.sh` |
-
-## 9. `applications/espanso/` — テキスト展開設定
-
-Ubuntu 24.04 / GNOME (Wayland) での Typinator 相当のテキスト展開。
-`applications/espanso/install.sh` が `~/.config/espanso` → `applications/espanso/` へ symlink を張り、
-`espanso-toggle` を `~/.local/bin/` に配置する。
-サービス起動は手動: `espanso service register && espanso service start`。
-
-| ファイル | 役割 | 内容 |
-|---|---|---|
-| `config/default.yml` | espanso 本体設定 | `backend: Inject`（Wayland 環境で採用。`show_icon: false`、`show_notifications: false`） |
-| `match/base.yml` | テキスト展開ルール | `@@1975` トリガー（実際のメールアドレスはローカルで書き換える。プレースホルダー `your-email@example.com` で管理） |
-| `match/private.yml` | プライベートトリガー | メールアドレス等を含む。gitignore 対象（`private.yml.example` からコピーして作成） |
-
-## 10. `applications/chrome/` — Chrome CDP 専用プロファイル起動
-
-| 項目 | 内容 | 根拠 |
-|---|---|---|
-| 起動オプション | `--remote-debugging-port=9222`、`--user-data-dir=~/.config/google-chrome-cdp`、`--class=google-chrome-cdp` を付与して `google-chrome-stable` を起動 | `google-chrome-cdp:6-10` |
-| デスクトップ分離 | `CHROME_DESKTOP=google-chrome-cdp.desktop` を export し、通常の Chrome デスクトップエントリと区別する | `google-chrome-cdp:5` |
-| インストール | 未インストール時は `wget` で `.deb` を取得し `sudo apt install` する。`~/.local/bin/google-chrome-cdp`・`~/.local/share/applications/google-chrome-cdp.desktop` へシンボリックリンクを作成 | `install.sh:8-13,26-27` |
-| 呼び出し元 | ルート `install-all.sh:70` から自動実行される | `install-all.sh:70` |
-| テスト | `tests/test_install.sh:20,65-66,85,107` で install.sh の構文・参照ファイルを検証（機能テストではない） | ファイル内容確認済み |
-
-## Dolphin — XWayland 起動
-
-`applications/dolphin/install.sh` は Dolphin を apt で導入し、システムの desktop entry を基に XWayland 起動用ユーザーエントリーを生成する。再実行時は未変更の生成済みエントリーのみ更新し、既存またはユーザー編集済みのものは保護する（`applications/dolphin/install.sh:10-48`）。システム側の更新はインストーラー再実行で反映される。
-
-## 11. `applications/youtube/` — YouTube CDP ランチャー
-
-| 項目 | 内容 | 根拠 |
-|---|---|---|
-| 役割 | CDP（`http://localhost:9222`）経由で YouTube タブを開閉・再利用する CLI | `youtube:1-81` |
-| CDP未接続時 | `google-chrome-cdp` を `disown` 付きバックグラウンドで新規起動（2箇所: CDP自体が未起動の場合と、CDPは起動済みだが対象タブが見つからない場合） | `youtube:13-17`, `youtube:78-81` |
-| タブ再利用 | `curl` で `/json` を取得し `youtube.com` を含む `page` タイプのタブを検索、見つかれば WebSocket 経由で `Page.navigate` を送信して遷移 | `youtube:19-77` |
-| WebSocketフレーム送受信 | 外部ライブラリを使わず、インラインの Python で HTTP Upgrade ハンドシェイクとフレーム組み立てを直接実装（マスクキーは全ゼロ固定） | `youtube:30-76` |
-| 検索キーワード | 引数があれば `urllib.parse.quote` でエンコードし `youtube.com/results?search_query=` へ | `youtube:6-11` |
-| インストール | `~/.local/bin/youtube`・`~/.local/share/applications/youtube.desktop` へシンボリックリンクを作成 | `install.sh` |
-| 呼び出し元 | ルート `install-all.sh` からは呼び出されない（個別実行が必要） | `install-all.sh` に該当行なしを確認済み |
-| 既知の制限 | `google-chrome-cdp` の呼び出しが、`$HOME` 展開ではなく特定ユーザーのホームディレクトリを含む絶対パスでハードコードされている（2箇所、詳細は該当行を参照）。このリポジトリを別ユーザーがクローンした場合、ホームディレクトリが異なると当該パスは存在せず失敗する。他のスクリプトが採用する `SCRIPT_DIR`/`$HOME` 起点の相対解決とは異なる実装 | `youtube:14`, `youtube:79` |
-
-## 12. `gnome-extensions/search-light/` — search-light トリガー
-
-| 項目 | 内容 | 根拠 |
-|---|---|---|
-| 役割 | 入力ソースを US に切り替えてから search-light 拡張のオーバーレイをトグルする | `trigger-search-light:1-15` |
-| 手順 | (1) `gdbus` で `fep-switcher@local` の `SwitchToUs()` を呼ぶ (2) 50ms 待機 (3) `gdbus` で `org.gnome.Shell.Eval` を呼び `searchLight._toggle_search_light()` を実行 | `trigger-search-light:3-15` |
-| 前提 | `fep-switcher@local`（本リポジトリ内、`scripts/fep-switcher/`）と、外部の search-light GNOME 拡張（本リポジトリ外で別途インストール）の両方が有効であること | `README.md`（`gnome-extensions/search-light/README.md`） |
-| インストール | `~/.local/bin/trigger-search-light` へシンボリックリンクを作成するのみ。GNOME カスタムキーバインド登録はユーザーが手動で行う | `install.sh` |
-| 呼び出し元 | ルート `install-all.sh` からは呼び出されない（個別実行が必要） | `install-all.sh` に該当行なしを確認済み |
+| Alacritty | 配色は `import` したテーマに、本体の個別指定を重ねる | `applications/alacritty/alacritty.toml:2-3,54-78` |
+| Alacritty | URL ヒントは、Ctrl+Shift+O を端末に渡すためマウス操作だけにする | `applications/alacritty/alacritty.toml:80-95` |
+| Dolphin | システムの desktop entry から XWayland 用の entry を生成する。チェックサムで編集を検出し、想定外の `Exec` は拒否する。パッケージ更新後は再実行が必要 | `applications/dolphin/install.sh:14-48` |
+| espanso | Wayland 用に `Inject` backend を使う。個人情報を含むトリガーは gitignore 対象の `match/private.yml` に置く | `applications/espanso/config/default.yml:1`、`.gitignore:5` |
+| yt-dlp | 未導入なら取得し、導入済みなら再実行のたびに更新する | `applications/yt-dlp/install.sh:14-21` |
+| Overview トグル | `OverviewActive` プロパティを D-Bus で反転する | `gnome-extensions/gnome-overview-toggle/gnome-overview-toggle:3-22` |

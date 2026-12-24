@@ -27,6 +27,8 @@ mkdir -p "${BIN_DIR}" "${CONFIG_DIR}"
 chmod +x "${SCRIPT_DIR}/espanso-toggle"
 ln -sf "${SCRIPT_DIR}/espanso-toggle" "${BIN_DIR}/espanso-toggle"
 
+# -n: without it, a re-run follows the existing link and creates a
+# self-referencing link inside this repo (#62).
 ln -sfn "${SCRIPT_DIR}" "${CONFIG_DIR}/espanso"
 
 echo "Done: espanso config installed"

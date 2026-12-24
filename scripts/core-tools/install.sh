@@ -86,6 +86,7 @@ echo "[6/${TOTAL}] Installing mise & node.js ..."
 MISE_BIN="$(command -v mise 2>/dev/null || true)"
 if [[ -z "${MISE_BIN}" ]]; then
     curl https://mise.run | sh
+    # A fresh install is not on PATH in this shell yet.
     MISE_BIN="${HOME}/.local/bin/mise"
 fi
 "${MISE_BIN}" use -g node@24

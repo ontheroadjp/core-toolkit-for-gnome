@@ -19,6 +19,8 @@ mkdir -p "${BIN_DIR}" "${CONFIG_DIR}"
 chmod +x "${SCRIPT_DIR}/mpv-player.py"
 ln -sfn "${SCRIPT_DIR}/mpv-player.py" "${BIN_DIR}/mpv-player"
 
+# -n: without it, a re-run follows the existing link and creates a
+# self-referencing link inside this repo (#62).
 ln -sfn "${SCRIPT_DIR}" "${CONFIG_DIR}/mpv"
 
 echo "Done: mpv-player installed"

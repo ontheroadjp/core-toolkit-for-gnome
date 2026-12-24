@@ -29,6 +29,7 @@ _check_deps() {
 }
 
 _build_whisper() {
+    # Check the server too: installs that predate it only have the CLI.
     if { [ -x "${WHISPER_INSTALL_DIR}/build/bin/whisper-cli" ] || \
          [ -x "${WHISPER_INSTALL_DIR}/build/bin/main" ]; } && \
        [ -x "$WHISPER_SERVER_BIN" ]; then

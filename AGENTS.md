@@ -1,6 +1,6 @@
-# CLAUDE.md
+# core-toolkit-for-gnome
 
-このファイルは AI エージェント（Claude Code）がこのリポジトリで作業する際の
+このファイルは AI エージェントがこのリポジトリで作業する際の
 運用起点である。詳細な設計判断・根拠は `docs/` 配下を参照すること
 （`docs/.ai/repo.profile.json` の `primary_docs` がエントリポイント）。
 
@@ -12,19 +12,12 @@ Ubuntu 24.04 LTS / GNOME 向けのシェルスクリプト・dotfiles 集。
 テストは `tests/` 配下に手動実行前提で存在する。
 詳細: [docs/L0_concept/concept.md](docs/L0_concept/concept.md)。
 
-## Custom / Command の使い分け（AI向けルール）
-
-- task.md: ドキュメント変更を伴う実装に特化。issue 自動生成〜実装〜ドラフト PR 作成まで。docs/* は変更しない。
-- patch.md: ドキュメント変更を伴わない軽微な修正に特化。issue/PR 不要。branch + commit → ユーザーが main へマージ。スコープが広がった場合は /task へエスカレーション。
-- docs-sync.md: git diff を事実として docs を最小更新し、ドラフト PR を公開する。HARD STOP 時は /init-docs を要求して終了する。
-- init-docs.md: repo の実態把握と設計ドキュメント再構築。重い初期化。docs-sync が説明不能になった時点でここに戻る。
-
 ## このリポジトリ固有の注意点
 
 - `scripts/core-t480s-settings/apply-settings.sh` は TLP の充電閾値設定とサービス適用に `sudo` を要する（`apply-settings.sh:19-32`）。
   AI が自律的にこれらを実行することは想定しない。実行内容の説明・修正案の提示まではAIの役割、実行はユーザー判断。
 - `curl | sh` / `wget | sudo tee` 形式のリモートインストーラ
-  （`scripts/core-tools/install.sh:58`（Docker GPGキー）, `:88`（mise）, `:99`（gh GPGキー）, `:128`（Claude Code））
+  （`scripts/core-tools/install.sh:58`（Docker GPGキー）, `:88`（mise）, `:100`（gh GPGキー）, `:129`（Claude Code））
   を変更する際は、出典URLの正当性を必ず確認すること。
 - `applications/` と `gnome-extensions/` 配下の設定ファイルは、各 `install.sh` が
   ホームディレクトリ（`~/.config/`、`~/.local/bin/` 等）へのシンボリックリンクとして
@@ -35,7 +28,7 @@ Ubuntu 24.04 LTS / GNOME 向けのシェルスクリプト・dotfiles 集。
 
 ## Local Tooling Environment
 
-Observed by /init-docs on 2026-11-10:
+Observed by /init-docs on 2026-12-24:
 - gh: 2.102.0 (installed at /usr/bin/gh)
 - gh auth: logged in to github.com as ontheroadjp (keyring), SSH protocol
 - node: v24.16.0 (managed by mise, at ~/.local/share/mise/installs/node/24/bin/node)

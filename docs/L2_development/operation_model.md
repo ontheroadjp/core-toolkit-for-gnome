@@ -1,185 +1,100 @@
-# 運用モデル（ローカル実行手順）
+# 運用モデル
 
-CI が存在しないため（`.github/` 不在を確認済み）、以下はすべて
-リポジトリ内のスクリプトを直接読み、その内容から逆引きした手順である。
+CI は存在しない。以下はすべてローカルで手動実行する。
 
 ## 前提
 
-- 対象OS: Ubuntu系（`apt` が使えること）。根拠: `scripts/core-tools/install.sh:10,27,38,50,68` が
-  すべて `sudo apt install` を呼んでいる。
-- 対象デスクトップ: GNOME Shell。根拠: `scripts/core-gnome-settings/apply-settings.sh` の `org.gnome.*` schema、
-  `gnome-extensions/gnome-overview-toggle/gnome-overview-toggle` の `org.gnome.Shell` DBus呼び出し。
-- 実行権限: 両スクリプトとも実行可能ビット付き
-  （`ls -la` で `rwxrwxr-x` を確認済み）。
+- Ubuntu（apt）と GNOME Shell。
+- `sudo` を使うスクリプトは対話的に実行する。
+- `~/.config/` などの配置先はこのリポジトリへのシンボリックリンクなので、
+  作業ツリーの編集やブランチ切替が実機の設定に直接影響する。
 
-## 1. パッケージ・ツールのセットアップ
+## 1. 一括インストール
+
+```bash
+./install-all.sh
+```
+
+- `core-tools`、各アプリ、GNOME 拡張、tmux ヘルパーを順に処理し、結果を `SUCCESS` / `FAILED` で表示する。
+- 途中で失敗しても残りを続け、1件でも失敗があれば終了コード 1 を返す（`install-all.sh:6-15,124`）。
+- Wayland では、新しく導入した GNOME 拡張はログアウト・ログイン後に有効になる。
+
+対象モジュールは [repository_structure.md](../L1_project/repository_structure.md) を参照。
+各アプリの `install.sh` は個別にも実行できる。
+
+### 既存設定がある場合
+
+keyd、Alacritty、mpv、yt-dlp、espanso、GNOME 拡張は、配置先に別の設定があると上書きせず失敗する。
+Dolphin は、生成後に編集された、または管理外の desktop entry を保護する。
+内容を確認して退避してから再実行する。
+
+## 2. 汎用ツール
 
 ```bash
 ./scripts/core-tools/install.sh
 ```
 
-- `sudo` を要求するため対話的に実行すること。
-- `curl | sh` 形式のインストーラ（mise, Claude Code）と Docker/GitHub CLI/ghq の
-  repository・release 取得を含むため、ネットワーク接続が必要。
-- `command -v` で存在確認後にインストールするため、再実行しても重複インストールにはならない設計
-  （mise, gh, ghq, claude, codex）。apt 系パッケージには存在チェックがなく `apt install` の冪等性に依存する。
-- Docker は公式 apt repository を登録して `docker-ce` 等を導入し、`docker` group を作成して
-  `$USER` を追加する。sudo なしで `docker` コマンドを使えるようになるのはログアウト/ログイン後、
-  または `newgrp docker` 実行後である。
-- アプリ固有のパッケージ（keyd, ffmpeg, mpv, yt-dlp, espanso, google-chrome）は
-  各 `applications/*/install.sh` が担う（Section 3 参照）。
+`sudo` とネットワーク接続が必要。`docker` を sudo なしで使うには、実行後に再ログインするか
+`newgrp docker` を実行する（`scripts/core-tools/install.sh:77-80`）。
 
-## 2. GNOME デスクトップ設定の適用
+## 3. デスクトップ設定
 
 ```bash
-# 機種不問・sudo 必要
-./scripts/core-gnome-settings/apply-settings.sh
+./scripts/core-gnome-settings/apply-settings.sh    # 機種を問わない
+./scripts/core-t480s-settings/apply-settings.sh    # ThinkPad 用。TLP が必要
 ```
 
-- GNOME・Mozc 設定に加え、`fep-toggle` の sudoers ルール設置に `sudo` を使う（`scripts/core-gnome-settings/apply-settings.sh:131-162`）。
-- GNOME が動作する Ubuntu / GNOME 環境であれば機種を問わず利用できる。
+- どちらも `sudo` を使う。
+- FEP トグルを使うには、先に `applications/keyd/install.sh` を実行しておく。
+- Mozc の初期モードは、IBus の再起動または再ログイン後に反映される。
 
-ThinkPad T480s 固有のバッテリー充電閾値を設定する場合は別スクリプトを使う:
+## 4. 個別導入のモジュール
 
 ```bash
-# ThinkPad 専用・sudo 必須
-./scripts/core-t480s-settings/apply-settings.sh
+./applications/youtube/install.sh                      # applications/chrome の導入が前提
+./gnome-extensions/search-light/install.sh             # fep-switcher と search-light 拡張が前提
+./gnome-extensions/gnome-overview-toggle/install.sh
+./scripts/voice-input/install.sh                       # 初回は whisper.cpp のビルドとモデル取得を行う
 ```
 
-- TLP の設定に開始 70%・停止 85% を書き込み、サービスを有効化して適用する。
-  TLP と ThinkPad の充電閾値対応が必要（`apply-settings.sh:5-32`）。
+`gnome-overview-toggle/install.sh` は GNOME のカスタムショートカット枠 `custom0` を上書きし、
+`custom-keybindings` の一覧には追加しない（`gnome-extensions/gnome-overview-toggle/install.sh:13-15`）。
+実行前に `custom0` の使用状況を確認する。
 
-## 3. dotfiles・アプリ設定のインストール
-
-各アプリの設定ファイルを `~/.config/` 等へシンボリックリンクするには
-`install-all.sh` を使う。
+### battery-alert
 
 ```bash
-# 全アプリ一括インストール
-./install-all.sh
-
-# または個別インストール
-./applications/alacritty/install.sh      # ~/.config/alacritty → applications/alacritty/
-./applications/espanso/install.sh        # ~/.config/espanso → applications/espanso/
-./applications/mpv-player/install.sh     # ~/.local/bin/mpv-player, ~/.config/mpv → applications/mpv-player/
-./applications/yt-dlp/install.sh         # ~/.config/yt-dlp → applications/yt-dlp/
-./applications/chrome/install.sh         # ~/.local/bin/google-chrome-cdp（install-all.sh からも自動実行される）
-./applications/dolphin/install.sh        # Dolphin と XWayland 起動用ユーザーエントリー
-./applications/keyd/install.sh           # /etc/keyd → applications/keyd/（内部で sudo を使用）
-
-# install-all.sh からは呼び出されない個別インストール
-./applications/youtube/install.sh                    # ~/.local/bin/youtube（前提: google-chrome-cdp 導入済み）
-./gnome-extensions/search-light/install.sh            # ~/.local/bin/trigger-search-light（前提: fep-switcher@local 有効化済み）
-./gnome-extensions/gnome-overview-toggle/install.sh   # ~/.local/bin/gnome-overview-toggle + キーバインド登録
-```
-
-各 `install.sh` は `SCRIPT_DIR` を起点とした絶対パスで symlink を作成するため、
-リポジトリのクローン先に依存しない。
-
-keyd、Alacritty、mpv、yt-dlp、espanso の設定先や GNOME 拡張に別の既存設定がある場合は、削除・上書きせず該当処理が失敗する。内容を確認して必要なものを退避してから再実行する（`applications/keyd/install.sh`、各アプリの `install.sh`、`install-all.sh` の `install_extension`）。
-
-## 4. Alacritty テーマの切り替え
-
-`applications/alacritty/alacritty.toml:5-6` の `import` 行を編集し、
-コメントアウトを入れ替えることで切り替える（GUIやコマンドでの
-切り替え機構はない。手動でファイルを編集する運用）。
-
-```toml
-import = ["~/.config/alacritty/theme/tokyo-night.toml"]
-#import = ["~/.config/alacritty/theme/dracula.toml"]
-```
-
-`live_config_reload = true`（`alacritty.toml:9`）のため、保存すると
-起動中の Alacritty に即時反映される。
-
-## 5. battery-alert のインストール
-
-```bash
-cd scripts/battery-alert
-cp .env.example .env   # 必要に応じてしきい値・ポーリング間隔を編集
-./install.sh
+cp scripts/battery-alert/.env.example scripts/battery-alert/.env
+./scripts/battery-alert/install.sh
 systemctl --user daemon-reload
 systemctl --user enable --now battery-alert.timer
 ```
 
-- `install.sh` は `battery_alert.py` と `battery-alert.service` を
-  `~/.local/bin/`・`~/.config/systemd/user/` へシンボリックリンクし、
-  `.env` の `POLL_INTERVAL` を `battery-alert.timer` のテンプレートに
-  反映して書き出す。`sudo` は不要。
-- `.env` を変更した場合は `install.sh` を再実行しないと
-  `POLL_INTERVAL` が systemd timer に反映されない
-  （`scripts/battery-alert/README.md` 参照）。
+`POLL_INTERVAL` は `install.sh` が timer に書き込む。変更したら `install.sh` を再実行する。
 
-## 6. mpv music/video launcher のインストールと実行
+### vim-switch-us-input
 
-```bash
-./applications/mpv-player/install.sh
-cd ~/Music && mpv-player music
-# または
-cd ~/Videos && mpv-player video
-```
-
-- `install.sh` は `applications/mpv-player/mpv-player.py` を
-  `~/.local/bin/mpv-player` へシンボリックリンクする。パッケージ導入には `sudo` が必要（`applications/mpv-player/install.sh`）。
-- `mpv-player music`/`mpv-player video` は起動時に main menu を表示し、
-  実行時のカレントディレクトリ配下の音声/動画ファイル（モードごとの拡張子のみ）
-  から playlist を作成する。メニュー 2 では fzf で絞り込まれた候補全件を
-  playlist に入れる。
-- playlist は `<cwd>/playlist/mpv-player.m3u` に上書き保存される。
-- 再生は `music` モードのみ `mpv --no-video` を付与する（`video` は映像を表示）。
-- `mpv-player <music|video> -d`（または `--delete`）は再生フローの代わりに、fzf で選択した
-  ファイルを `Delete N file(s)? [y/N]` 確認後（`y`/`yes` 以外はキャンセル）に即時削除する
-  （ゴミ箱は経由しない、不可逆）。
-
-## 7. voice input のインストールと実行
-
-```bash
-scripts/voice-input/install.sh
-systemctl --user status voice-input-whisper.service
-```
-
-- インストーラーはwhisper.cppとbaseモデルを配置し、
-  `voice-input-whisper.service` をenable/startしてからGNOMEショートカットを登録する。
-  sudoは不要だが、初回のビルドとモデル取得にはネットワーク接続が必要。
-- サービスは `127.0.0.1:8178` のみにbindし、モデルをメモリへ常駐させる。
-- `Ctrl+Shift+=` で録音を開始・停止し、完了後に `Ctrl+V` で結果を貼り付ける。
-- サービス停止時はCLIへフォールバックせず、文字起こし失敗の通知を表示する。
-
-## 8. Vim Insert mode 終了時の入力ソース切替
-
-vim-plug を使用する場合、`~/.vimrc` の `plug#begin()` と `plug#end()` の間に
-以下を追加し、`:PlugInstall` を実行する。
+`~/.vimrc` の `plug#begin()` と `plug#end()` の間に追加し、`:PlugInstall` を実行する。
 
 ```vim
 Plug 'ontheroadjp/core-toolkit-for-gnome', { 'rtp': 'scripts/vim-switch-us-input' }
 ```
 
-- Vim の `InsertLeave` 発火時に `dbus-send` をバックグラウンド実行する。
-- session bus 上の `fep-switcher@local.SwitchToUs()` を直接呼び出し、
-  tmux 用クライアントには依存しない。
-- `+job` 対応 Vim、`dbus-send`、有効な `fep-switcher@local` が必要。
+### tmux-switch-us-input
 
-## テスト実行
+`~/.tmux.conf` に追加する。
 
-```bash
-# install.sh の整合性・参照ファイル・呼び出し構成を検証
-bash tests/test_install.sh
-
-# 全 install.sh を shellcheck（未インストールの場合は bash -n）で検証
-bash tests/lint_shell.sh
-
-# 各モジュールのユニット／インテグレーションテスト
-python3 -m unittest discover -s scripts/core-t480s-settings/tests
-
-cd scripts/battery-alert && python3 -m unittest discover -s tests
-
-cd ../../applications/mpv-player && python3 -m unittest discover -s tests
-
-cd ../../scripts/voice-input && bash tests/test_voice_input.sh
-
-cd ../vim-switch-us-input && bash tests/test-vim-switch-us-input.sh
+```
+set-hook -g after-select-pane 'run-shell "switch-input-to-us"'
 ```
 
-`scripts/core-gnome-settings/apply-settings.sh` のテストスイートは存在せず、
-動作確認は実行後に GNOME の実際の挙動を目視で確認する運用である
-（未確認: 目視確認の具体的なチェックリストはリポジトリ内に存在しない）。
+## 5. 設定変更の反映
+
+| 対象 | 反映方法 |
+|---|---|
+| `applications/keyd/default.conf` | `sudo keyd reload`。自動 reload には頼らない |
+| `applications/alacritty/alacritty.toml` | 保存時に自動反映（`alacritty.toml:6`）。テーマは `import` 行を差し替える（`alacritty.toml:2-3`） |
+| GNOME 拡張の `extension.js` | 再ログイン |
+| `voice-input-whisper.service` | `systemctl --user daemon-reload` の後に再起動 |
+
+テストの実行方法は [test.md](test.md) を参照。
