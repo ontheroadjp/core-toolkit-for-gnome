@@ -36,7 +36,7 @@ youtube lo-fi music
 |---|---|
 | `youtube` | メインスクリプト（bash + Python インライン） |
 | `youtube.desktop` | GNOME アプリケーションメニュー用デスクトップエントリ |
-| `install.sh` | `~/.local/bin/` と `~/.local/share/applications/` にシンボリックリンクを作成 |
+| `install.sh` | `~/.local/bin/`、`~/.local/share/applications/`、`~/.local/share/icons/` にシンボリックリンクを作成 |
 
 ## インストール
 

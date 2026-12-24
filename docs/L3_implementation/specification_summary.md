@@ -127,8 +127,11 @@ Ctrl+Shift+= ─ voice-input.sh ─ arecord ─ whisper-server (127.0.0.1:8178) 
   CDP に接続できない場合やタブがない場合は `google-chrome-cdp` を起動する
   （`applications/youtube/youtube:13-81`）。
 - WebSocket は外部ライブラリを使わず、Python 標準ライブラリで実装している。
-- **制限**: `google-chrome-cdp` を特定ユーザーの絶対パスで呼び出すため、他のユーザー環境では起動できない
-  （`applications/youtube/youtube:14,79`）。
+- desktop entry はシンボリックリンクで配置し、`Exec` の `sh -c` で起動時に `~/.local/bin` を解決する。
+  GNOME セッションの PATH に `~/.local/bin` が含まれない場合があるため、コマンド名だけでは指定しない
+  （`applications/chrome/google-chrome-cdp.desktop:6-7`、`applications/youtube/youtube.desktop:5-6`）。
+- YouTube のアイコンは、`youtube-cdp` という名前でユーザーのアイコンテーマにリンクする
+  （`applications/youtube/install.sh:14-15`）。
 
 ## 10. その他のアプリ設定
 
