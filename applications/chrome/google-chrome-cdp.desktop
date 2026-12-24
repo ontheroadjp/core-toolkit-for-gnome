@@ -3,7 +3,8 @@ Version=1.0
 Name=(CDP) Google Chrome
 GenericName=Web Browser
 Comment=Chrome with Chrome DevTools Protocol enabled on port 9222
-Exec=/home/diego/.local/bin/google-chrome-cdp %U
+# ~/.local/bin may be missing from the GNOME session PATH, so let sh expand ~.
+Exec=sh -c "exec ~/.local/bin/google-chrome-cdp \\"\\$@\\"" sh %U
 StartupNotify=true
 StartupWMClass=google-chrome-cdp
 Terminal=false
@@ -15,8 +16,8 @@ Actions=new-window;new-private-window;
 
 [Desktop Action new-window]
 Name=New Window
-Exec=/home/diego/.local/bin/google-chrome-cdp
+Exec=sh -c "exec ~/.local/bin/google-chrome-cdp"
 
 [Desktop Action new-private-window]
 Name=New Incognito Window
-Exec=/home/diego/.local/bin/google-chrome-cdp --incognito
+Exec=sh -c "exec ~/.local/bin/google-chrome-cdp --incognito"
