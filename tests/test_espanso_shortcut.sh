@@ -16,7 +16,8 @@ cat > "$TEST_DIR/bin/gsettings" <<'STUB'
 #!/bin/bash
 set -eu
 op="$1" schema="$2" key="$3"
-[ -z "${GSETTINGS_FAIL:-}" ] || { echo "stub: failure" >&2; exit 1; }
+# GSETTINGS_FAIL: "all", or the one key whose access fails.
+[[ "${GSETTINGS_FAIL:-}" != all && "${GSETTINGS_FAIL:-}" != "$key" ]] || { echo "stub: failure" >&2; exit 1; }
 if [ "$key" = custom-keybindings ]; then
     file="$STORE/list" default="@as []"
 else
@@ -136,12 +137,14 @@ expect_list "[101]"
 expect_slot 101 "$TOGGLE" "<Control><Alt>e"
 pass
 
-start "unreadable settings: fails without writing"
-others
-list 1 0
-if GSETTINGS_FAIL=1 "$SCRIPT" > "$STORE/out" 2>&1; then fail "script succeeded"; fi
-no_writes
-expect_list "[1, 0]"
-pass
+for failing in all command binding; do
+    start "unreadable settings ($failing): fails without writing"
+    others
+    list 1 0
+    if GSETTINGS_FAIL="$failing" "$SCRIPT" > "$STORE/out" 2>&1; then fail "script succeeded"; fi
+    no_writes
+    expect_list "[1, 0]"
+    pass
+done
 
 echo "Espanso shortcut tests passed"
