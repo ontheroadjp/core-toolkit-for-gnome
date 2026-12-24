@@ -141,4 +141,5 @@ Ctrl+Shift+= ─ voice-input.sh ─ arecord ─ whisper-server (127.0.0.1:8178) 
 | Alacritty | URL ヒントは、Ctrl+Shift+O を端末に渡すためマウス操作だけにする | `applications/alacritty/alacritty.toml:80-95` |
 | Dolphin | システムの desktop entry から XWayland 用の entry を生成する。チェックサムで編集を検出し、想定外の `Exec` は拒否する。パッケージ更新後は再実行が必要 | `applications/dolphin/install.sh:14-48` |
 | espanso | Wayland 用に `Inject` backend を使う。個人情報を含むトリガーは gitignore 対象の `match/private.yml` に置く | `applications/espanso/config/default.yml:1`、`.gitignore:5` |
+| espanso | ショートカット登録は一覧の全枠を調べ、登録済みならキーを維持する。未登録なら空き枠を一覧に追加する。設定を読めない場合は、既存の一覧を失わないよう中断する | `applications/espanso/set-gnome-shortcut-for-expanso.sh:23-68` |
 | yt-dlp | 未導入なら取得し、導入済みなら再実行のたびに更新する | `applications/yt-dlp/install.sh:14-21` |

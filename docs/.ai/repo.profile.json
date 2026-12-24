@@ -55,6 +55,10 @@
       "run": "bash tests/test_launcher_install.sh",
       "evidence": "tests/test_launcher_install.sh:1"
     },
+    "test:espanso_shortcut": {
+      "run": "bash tests/test_espanso_shortcut.sh",
+      "evidence": "tests/test_espanso_shortcut.sh:1"
+    },
     "test:battery_alert": {
       "run": "python3 -m unittest discover -s scripts/battery-alert/tests",
       "evidence": "scripts/battery-alert/tests"
