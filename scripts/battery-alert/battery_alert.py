@@ -6,6 +6,7 @@ from pathlib import Path
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 ENV_FILE = SCRIPT_DIR / ".env"
+# Kept in /tmp so that a reboot also resets the notified thresholds.
 STATE_FILE = Path("/tmp/battery-alert.state")
 POWER_SUPPLY_DIR = Path("/sys/class/power_supply")
 DEFAULT_THRESHOLDS = (50,)
@@ -110,6 +111,8 @@ def run(
     if to_notify:
         notified.update(to_notify)
         save_notified_thresholds(state_file, notified)
+        # Several thresholds can be crossed at once (e.g. after suspend). Only the
+        # lowest reflects the current level, so avoid a burst of dialogs.
         send_notification(to_notify[-1], capacity)
 
 

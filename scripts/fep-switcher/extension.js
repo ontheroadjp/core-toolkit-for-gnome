@@ -51,6 +51,9 @@ export default class FepSwitcherExtension extends Extension {
         this._inputSourceManager = null;
     }
 
+    // Sync keyd here rather than in each client, so every D-Bus caller gets it.
+    // Not awaited: waiting would block the callers of SwitchToUs/SwitchToJa.
+    // `sudo -n` relies on the sudoers rule installed by core-gnome-settings.
     _syncKeyd(mode) {
         const arg = mode === 'mozc'
             ? '--keyd-mozc'

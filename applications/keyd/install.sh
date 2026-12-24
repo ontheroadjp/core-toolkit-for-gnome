@@ -31,6 +31,8 @@ fi
 
 echo "Done: keyd config installed"
 
+# Keep this exact path: the FepSwitcher extension, the GNOME keybinding and the
+# sudoers rule all refer to /usr/local/bin/fep-toggle.
 chmod +x "${SCRIPT_DIR}/fep-toggle.sh"
 sudo ln -sf "${SCRIPT_DIR}/fep-toggle.sh" /usr/local/bin/fep-toggle
 

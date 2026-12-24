@@ -2,7 +2,7 @@
   "repo_id": "gnome-toolkit",
   "repo_type": "shell-script-dotfiles",
   "package_manager": "none",
-  "package_manager_evidence": "No package.json/go.mod/Gemfile/requirements.txt/Cargo.toml found at repo root (confirmed by directory listing). System package installs inside scripts use apt (scripts/core-tools/install.sh:9-20) but that manages the OS, not this repo.",
+  "package_manager_evidence": "No package.json/go.mod/Gemfile/requirements.txt/Cargo.toml at repo root. apt in scripts/core-tools/install.sh:9-21 manages the OS, not this repo.",
   "ci_defined": false,
   "ci_evidence": ".github/ does not exist in this repo (confirmed: find .github -> not found).",
   "doc_roots": [
@@ -35,12 +35,52 @@
     "toggle_gnome_overview": {
       "run": "./gnome-extensions/gnome-overview-toggle/gnome-overview-toggle",
       "evidence": "gnome-extensions/gnome-overview-toggle/gnome-overview-toggle:1 (#!/bin/sh), file mode 755",
-      "note": "Designed to be invoked via a keyboard shortcut, not run directly by a human. install.sh (in gnome-extensions/gnome-overview-toggle/) symlinks this to ~/.local/bin/gnome-overview-toggle and registers a GNOME custom keybinding."
+      "note": "Intended for a keyboard shortcut. Its install.sh symlinks it to ~/.local/bin and overwrites the custom0 shortcut slot without adding it to the custom-keybindings list."
     },
     "install_battery_alert": {
       "run": "./scripts/battery-alert/install.sh",
       "evidence": "scripts/battery-alert/install.sh:1 (#!/bin/bash), file mode 755",
       "note": "Symlinks battery_alert.py and battery-alert.service into ~/.local/bin and ~/.config/systemd/user, and renders battery-alert.timer from .env's POLL_INTERVAL. No sudo required. Re-run after editing .env to refresh the generated timer."
+    },
+    "test:install": {
+      "run": "bash tests/test_install.sh",
+      "evidence": "tests/test_install.sh:1"
+    },
+    "test:lint_shell": {
+      "run": "bash tests/lint_shell.sh",
+      "evidence": "tests/lint_shell.sh:1",
+      "note": "Uses shellcheck if available, otherwise bash -n."
+    },
+    "test:dolphin": {
+      "run": "bash tests/test_dolphin_install.sh",
+      "evidence": "tests/test_dolphin_install.sh:1",
+      "note": "Requires the system Dolphin desktop entry."
+    },
+    "test:battery_alert": {
+      "run": "python3 -m unittest discover -s scripts/battery-alert/tests",
+      "evidence": "scripts/battery-alert/tests"
+    },
+    "test:t480s_settings": {
+      "run": "python3 -m unittest discover -s scripts/core-t480s-settings/tests",
+      "evidence": "scripts/core-t480s-settings/tests"
+    },
+    "test:mpv_player": {
+      "run": "python3 -m unittest discover -s applications/mpv-player/tests",
+      "evidence": "applications/mpv-player/tests"
+    },
+    "test:voice_input": {
+      "run": "bash scripts/voice-input/tests/test_voice_input.sh",
+      "evidence": "scripts/voice-input/tests/test_voice_input.sh:1"
+    },
+    "test:vim_switch": {
+      "run": "bash scripts/vim-switch-us-input/tests/test-vim-switch-us-input.sh",
+      "evidence": "scripts/vim-switch-us-input/tests/test-vim-switch-us-input.sh:1",
+      "note": "Requires Vim and timeout."
+    },
+    "install_voice_input": {
+      "run": "./scripts/voice-input/install.sh",
+      "evidence": "scripts/voice-input/install.sh:1",
+      "note": "Builds whisper.cpp, downloads the model, enables a systemd user service and registers a GNOME shortcut. No sudo."
     }
   },
   "primary_docs": {

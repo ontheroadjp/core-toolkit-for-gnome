@@ -259,6 +259,8 @@ def confirm_deletion(count: int) -> bool:
 
 
 def delete_selected_files(paths: list[Path]) -> int:
+    # Permanent by design: a trash command would add a dependency, so the
+    # confirmation prompt is the only safeguard.
     for path in paths:
         path.unlink()
     return len(paths)

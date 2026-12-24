@@ -99,6 +99,7 @@ _register_fep_toggle_keybinding() {
         local slot_cmd
         slot_cmd=$(gsettings get org.gnome.settings-daemon.plugins.media-keys.custom-keybinding:"${dconf_base}/custom${idx}/" command 2>/dev/null || echo "")
         if [[ "$slot_cmd" == *"fep-toggle"* ]]; then
+            # 旧 binding（<Control>space）で登録済みの環境も、再実行だけで移行できるようにする
             local slot_binding
             slot_binding=$(gsettings get org.gnome.settings-daemon.plugins.media-keys.custom-keybinding:"${dconf_base}/custom${idx}/" binding 2>/dev/null || echo "")
             if [[ "$slot_binding" != "'${binding}'" ]]; then
@@ -130,7 +131,7 @@ _register_fep_toggle_keybinding() {
 
 # -----------------------------------------
 # fep-toggle: passwordless sudo rule
-# extension.js / fep-toggle.sh が `sudo -n /usr/local/bin/fep-toggle` を
+# fep-switcher の extension.js が `sudo -n /usr/local/bin/fep-toggle` を
 # 呼ぶための NOPASSWD ルールを、検証の上 /etc/sudoers.d に設置する
 # -----------------------------------------
 _configure_fep_toggle_sudoers() {
@@ -147,6 +148,7 @@ _configure_fep_toggle_sudoers() {
     tmp_file="$(mktemp)"
     echo "$rule" > "$tmp_file"
 
+    # 構文エラーのある sudoers ファイルは sudo 全体を使えなくしうるため、設置前に検証する
     if ! visudo -c -f "$tmp_file" >/dev/null 2>&1; then
         echo "ERROR: generated sudoers rule failed validation. Aborting." >&2
         rm -f "$tmp_file"

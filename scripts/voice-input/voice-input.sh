@@ -4,6 +4,7 @@
 WHISPER_MODEL="${HOME}/.local/share/whisper-models/ggml-base.bin"
 WHISPER_LANGUAGE="${VOICE_INPUT_LANGUAGE:-ja}"
 WHISPER_SERVER_URL="${VOICE_INPUT_SERVER_URL:-http://127.0.0.1:8178/inference}"
+# File paths are overridable so tests do not touch the state of a real session.
 RECORD_FILE="${VOICE_INPUT_RECORD_FILE:-/tmp/voice-input-record.wav}"
 PID_FILE="${VOICE_INPUT_PID_FILE:-/tmp/voice-input.pid}"
 NOTIFICATION_ID_FILE="${VOICE_INPUT_NOTIFICATION_ID_FILE:-/tmp/voice-input-notification.id}"

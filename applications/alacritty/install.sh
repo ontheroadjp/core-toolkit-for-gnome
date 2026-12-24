@@ -13,6 +13,8 @@ fi
 
 mkdir -p "${CONFIG_DIR}"
 
+# -n: without it, a re-run follows the existing link and creates a
+# self-referencing link inside this repo (#62).
 ln -sfn "${SCRIPT_DIR}" "${CONFIG_DIR}/alacritty"
 
 echo "Done: alacritty installed"
