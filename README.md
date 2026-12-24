@@ -146,6 +146,7 @@ bash tests/test_install.sh
 # 全 install.sh を shellcheck（未インストールの場合は bash -n）で検証
 bash tests/lint_shell.sh
 bash tests/test_dolphin_install.sh  # Dolphin のシステムエントリーが必要
+bash tests/test_launcher_install.sh
 
 # 各モジュールのユニット／インテグレーションテスト
 python3 -m unittest discover -s scripts/battery-alert/tests

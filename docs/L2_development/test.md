@@ -8,6 +8,7 @@ CI と一括実行用のランナーはない。リポジトリルートから�
 bash tests/test_install.sh
 bash tests/lint_shell.sh
 bash tests/test_dolphin_install.sh
+bash tests/test_launcher_install.sh
 python3 -m unittest discover -s scripts/battery-alert/tests
 python3 -m unittest discover -s scripts/core-t480s-settings/tests
 python3 -m unittest discover -s applications/mpv-player/tests
@@ -20,6 +21,7 @@ bash scripts/vim-switch-us-input/tests/test-vim-switch-us-input.sh
 | `tests/test_install.sh` | 一括導入対象の構文、参照ファイル、呼び出し、既存設定の保護、再実行、失敗時の継続と伝播 | なし（shellcheck がなければ `bash -n`） |
 | `tests/lint_shell.sh` | リポジトリ内の全 `install.sh` と `install-all.sh` の構文 | 同上 |
 | `tests/test_dolphin_install.sh` | desktop entry の生成、再実行、編集済み entry の保護 | システムに Dolphin の desktop entry があること |
+| `tests/test_launcher_install.sh` | Chrome・YouTube ランチャーの導入、再実行、desktop entry とアイコンの解決、Chrome の起動 | なし（`desktop-file-validate` があれば使用） |
 | `scripts/battery-alert/tests/` | しきい値、通知済み状態、通知判定 | なし |
 | `scripts/core-t480s-settings/tests/` | 充電閾値の更新、無関係な設定の保持、再実行 | なし |
 | `applications/mpv-player/tests/` | 引数、メディア検出、playlist、mpv コマンド、削除フロー | なし |

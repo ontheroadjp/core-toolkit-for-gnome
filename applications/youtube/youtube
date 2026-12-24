@@ -11,7 +11,7 @@ else
 fi
 
 if ! curl -sf "${CDP_URL}/json/version" > /dev/null 2>&1; then
-    /home/diego/.local/bin/google-chrome-cdp "${TARGET_URL}" > /dev/null 2>&1 &
+    "${HOME}/.local/bin/google-chrome-cdp" "${TARGET_URL}" > /dev/null 2>&1 &
     disown
     exit 0
 fi
@@ -76,6 +76,6 @@ s.close()
 EOF
     curl -sf "${CDP_URL}/json/activate/${YT_TAB_ID}" > /dev/null
 else
-    /home/diego/.local/bin/google-chrome-cdp "${TARGET_URL}" > /dev/null 2>&1 &
+    "${HOME}/.local/bin/google-chrome-cdp" "${TARGET_URL}" > /dev/null 2>&1 &
     disown
 fi
