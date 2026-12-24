@@ -16,7 +16,7 @@ CI は存在しない。以下はすべてローカルで手動実行する。
 ```
 
 - `core-tools`、各アプリ、GNOME 拡張、tmux ヘルパーを順に処理し、結果を `SUCCESS` / `FAILED` で表示する。
-- 途中で失敗しても残りを続け、1件でも失敗があれば終了コード 1 を返す（`install-all.sh:6-15,124`）。
+- 途中で失敗しても残りを続け、1件でも失敗があれば終了コード 1 を返す（`install-all.sh:6-15,118`）。
 - Wayland では、新しく導入した GNOME 拡張はログアウト・ログイン後に有効になる。
 
 対象モジュールは [repository_structure.md](../L1_project/repository_structure.md) を参照。
@@ -53,13 +53,8 @@ Dolphin は、生成後に編集された、または管理外の desktop entry 
 ```bash
 ./applications/youtube/install.sh                      # applications/chrome の導入が前提
 ./gnome-extensions/search-light/install.sh             # fep-switcher と search-light 拡張が前提
-./gnome-extensions/gnome-overview-toggle/install.sh
 ./scripts/voice-input/install.sh                       # 初回は whisper.cpp のビルドとモデル取得を行う
 ```
-
-`gnome-overview-toggle/install.sh` は GNOME のカスタムショートカット枠 `custom0` を上書きし、
-`custom-keybindings` の一覧には追加しない（`gnome-extensions/gnome-overview-toggle/install.sh:13-15`）。
-実行前に `custom0` の使用状況を確認する。
 
 ### battery-alert
 

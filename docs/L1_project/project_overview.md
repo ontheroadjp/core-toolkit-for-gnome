@@ -33,7 +33,7 @@ Ubuntu 24.04 LTS / GNOME 環境を再現可能にするためのシェルスク�
 | アプリ | 端末・メディア・ダウンロードの設定 | `applications/{alacritty,mpv-player,yt-dlp}/` |
 | アプリ | CDP 有効の Chrome と YouTube ランチャー | `applications/{chrome,youtube}/` |
 | アプリ | Dolphin の XWayland 起動 | `applications/dolphin/` |
-| デスクトップ | Overview と search-light のトグル | `gnome-extensions/` |
+| デスクトップ | search-light のトグル | `gnome-extensions/` |
 | デスクトップ | バッテリー低下通知 | `scripts/battery-alert/` |
 
 動作仕様と設計判断は
