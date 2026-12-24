@@ -75,12 +75,6 @@ run_step "chrome" "${REPO_DIR}/applications/chrome/install.sh"
 run_step "dolphin" "${REPO_DIR}/applications/dolphin/install.sh"
 
 # ----------------------------------
-# settings > keyboard > custom shortcuts
-# ----------------------------------
-# Uncomment to install gnome-overview-toggle and register keyboard shortcut:
-# "${REPO_DIR}/gnome-extensions/gnome-overview-toggle/install.sh"
-
-# ----------------------------------
 # fep-switcher (GNOME extension: core)
 # ----------------------------------
 run_step "fep-switcher" install_extension "fep-switcher@local" "${REPO_DIR}/scripts/fep-switcher"

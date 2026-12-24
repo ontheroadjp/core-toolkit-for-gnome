@@ -8,7 +8,6 @@ GNOME Shell 拡張機能の補助スクリプトを管理するディレクト�
 
 | ディレクトリ | 概要 |
 |---|---|
-| [`gnome-overview-toggle/`](gnome-overview-toggle/README.md) | GNOME Overview（アクティビティ画面）をキーバインドでトグルするスクリプト |
 | [`search-light/`](search-light/README.md) | 入力ソースを US に切替後 search-light オーバーレイをトリガーするスクリプト |
 
 ## 関連するスクリプト側の GNOME 拡張機能

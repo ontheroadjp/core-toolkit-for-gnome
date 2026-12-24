@@ -29,7 +29,6 @@
 
 | ディレクトリ | 責務 | `install-all.sh` |
 |---|---|---|
-| `gnome-overview-toggle/` | Activities Overview のトグル | 個別実行（`install-all.sh:80-81` でコメントアウト） |
 | `search-light/` | US 入力へ切り替えてから search-light をトグル | 個別実行 |
 
 拡張機能の本体は `scripts/fep-switcher/` と `scripts/app-switch-us-input/` にある。
@@ -48,4 +47,4 @@
 | `battery-alert/` | バッテリー低下通知（systemd timer） | 個別実行 |
 | `voice-input/` | whisper.cpp による音声入力 | 個別実行 |
 
-根拠: `install-all.sh:40-117`。モジュール固有のテストは各ディレクトリの `tests/` に置く。
+根拠: `install-all.sh:40-111`。モジュール固有のテストは各ディレクトリの `tests/` に置く。

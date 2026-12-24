@@ -6,7 +6,7 @@
 ## 1. インストーラ共通の設計
 
 - **一括導入**: `install-all.sh` は各処理を `run_step` で包み、失敗しても後続を続ける。
-  1件でも失敗すれば終了コード 1 を返す（`install-all.sh:6-15,124`）。
+  1件でも失敗すれば終了コード 1 を返す（`install-all.sh:6-15,118`）。
   個別インストーラが終了コードで示さない失敗は検出できない。
 - **責務の分離**: 設定ファイルを持たない汎用ツールは `scripts/core-tools/install.sh`、
   アプリ固有のパッケージと設定は `applications/*/install.sh` が担う。
@@ -142,4 +142,3 @@ Ctrl+Shift+= ─ voice-input.sh ─ arecord ─ whisper-server (127.0.0.1:8178) 
 | Dolphin | システムの desktop entry から XWayland 用の entry を生成する。チェックサムで編集を検出し、想定外の `Exec` は拒否する。パッケージ更新後は再実行が必要 | `applications/dolphin/install.sh:14-48` |
 | espanso | Wayland 用に `Inject` backend を使う。個人情報を含むトリガーは gitignore 対象の `match/private.yml` に置く | `applications/espanso/config/default.yml:1`、`.gitignore:5` |
 | yt-dlp | 未導入なら取得し、導入済みなら再実行のたびに更新する | `applications/yt-dlp/install.sh:14-21` |
-| Overview トグル | `OverviewActive` プロパティを D-Bus で反転する | `gnome-extensions/gnome-overview-toggle/gnome-overview-toggle:3-22` |

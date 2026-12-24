@@ -20,9 +20,6 @@ Ubuntu / GNOME が動作する環境であれば機種を問わず利用でき�
 - `applications/alacritty/` — Alacritty 設定 + 3種類の配色テーマ
   （tokyo-night / tokyo-night-storm / dracula）。`install.sh` で
   `~/.config/alacritty` へのシンボリックリンクを配置する。
-- `gnome-extensions/gnome-overview-toggle/` — GNOME Shell の Activities Overview
-  を `gdbus` でトグルするスクリプト（カスタムキーバインド用）。`install.sh` で
-  `~/.local/bin/gnome-overview-toggle` へのシンボリックリンクと GNOME カスタムショートカットの設定を行う。
 - `scripts/battery-alert/` — バッテリー残量低下を `notify-send` で通知する
   Python スクリプト。`.env` でしきい値（複数指定可）とポーリング間隔を
   設定可能。systemd ユーザータイマーで常駐プロセスなしに定期実行する。
@@ -81,7 +78,6 @@ cd ~/WORKSPACE/gnome-toolkit
 # install-all.sh には含まれない個別インストール
 ./applications/youtube/install.sh                    # 前提: applications/chrome/install.sh 実行済み
 ./gnome-extensions/search-light/install.sh            # 前提: fep-switcher@local 拡張が有効
-./gnome-extensions/gnome-overview-toggle/install.sh   # ショートカット枠 custom0 を上書きする
 ```
 
 詳細は [docs/L2_development/operation_model.md](docs/L2_development/operation_model.md) を参照。

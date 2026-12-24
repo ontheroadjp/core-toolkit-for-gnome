@@ -32,11 +32,6 @@
       "evidence": "scripts/core-tools/install.sh:1 (#!/bin/bash)",
       "note": "Installs apt packages and tools (mise, gh, ghq, Claude Code, Codex CLI) via curl/wget pipelines; requires sudo and network access. App-specific packages (keyd, mpv, ffmpeg, yt-dlp, espanso, google-chrome) are installed by each applications/*/install.sh."
     },
-    "toggle_gnome_overview": {
-      "run": "./gnome-extensions/gnome-overview-toggle/gnome-overview-toggle",
-      "evidence": "gnome-extensions/gnome-overview-toggle/gnome-overview-toggle:1 (#!/bin/sh), file mode 755",
-      "note": "Intended for a keyboard shortcut. Its install.sh symlinks it to ~/.local/bin and overwrites the custom0 shortcut slot without adding it to the custom-keybindings list."
-    },
     "install_battery_alert": {
       "run": "./scripts/battery-alert/install.sh",
       "evidence": "scripts/battery-alert/install.sh:1 (#!/bin/bash), file mode 755",
