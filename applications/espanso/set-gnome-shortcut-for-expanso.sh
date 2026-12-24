@@ -34,31 +34,28 @@ while IFS= read -r path; do
     fi
 done < <(grep -o "/[^']*" <<< "$existing_list" || true)
 
-# Earlier versions always used custom100. Relist it so that its key is kept.
-path="$base/custom100/"
-slot_cmd="$(slot_get "$path" command)"
-if [[ "$slot_cmd" == *espanso-toggle* ]]; then
-    append_to_list "$path"
-    echo "Relisted: $name at $path"
-    exit 0
-fi
-
-# An unlisted slot can still hold another shortcut's settings, so require an empty one.
+# The toggle may be in a slot that dropped out of the list. Search up to custom100, the
+# slot earlier versions used, before taking the first empty one, so that its key is kept.
+free=""
 idx=0
-while :; do
+while [ "$idx" -le 100 ] || [ -z "$free" ]; do
     path="$base/custom${idx}/"
-    if [[ "$existing_list" != *"'$path'"* ]]; then
-        slot_cmd="$(slot_get "$path" command)"
-        slot_binding="$(slot_get "$path" binding)"
-        if [[ "$slot_cmd" == *espanso-toggle* ]]; then
-            append_to_list "$path"
-            echo "Relisted: $name ($slot_binding) at $path"
-            exit 0
-        fi
-        [ "$slot_cmd$slot_binding" != "''''" ] || break
-    fi
     idx=$((idx + 1))
+    [[ "$existing_list" != *"'$path'"* ]] || continue
+
+    slot_cmd="$(slot_get "$path" command)"
+    if [[ "$slot_cmd" == *espanso-toggle* ]]; then
+        append_to_list "$path"
+        echo "Relisted: $name at $path"
+        exit 0
+    fi
+    # An unlisted slot can still hold another shortcut's settings.
+    if [ -z "$free" ] && [ "$slot_cmd" = "''" ]; then
+        slot_binding="$(slot_get "$path" binding)"
+        [ "$slot_binding" != "''" ] || free="$path"
+    fi
 done
+path="$free"
 
 slot_set "$path" name "$name"
 slot_set "$path" binding "$binding"

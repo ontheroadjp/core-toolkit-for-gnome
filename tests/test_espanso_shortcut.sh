@@ -112,6 +112,14 @@ expect_others
 expect_slot 100 "$TOGGLE" F9
 pass
 
+start "unlisted espanso slot above an empty slot: listed again with its key"
+slot 2 "Espanso Toggle" "$TOGGLE" F9
+run
+expect_list "[2]"
+expect_slot 2 "$TOGGLE" F9
+[ ! -e "$STORE/custom0.command" ] || fail "a second slot was registered"
+pass
+
 start "unlisted slot of another shortcut: not reused"
 others
 list 1
@@ -119,6 +127,13 @@ run
 expect_list "[1, 2]"
 expect_others
 expect_slot 2 "$TOGGLE" "<Control><Alt>e"
+pass
+
+start "slots 0 to 100 all used: registers in the next one"
+for n in $(seq 0 100); do slot "$n" other /opt/other F1; done
+run
+expect_list "[101]"
+expect_slot 101 "$TOGGLE" "<Control><Alt>e"
 pass
 
 start "unreadable settings: fails without writing"
