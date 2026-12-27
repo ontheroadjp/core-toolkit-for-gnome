@@ -15,7 +15,7 @@ Ubuntu 24.04 LTS / GNOME 環境を再現可能にするためのシェルスク�
 | 言語 | Vim script | `scripts/vim-switch-us-input/plugin/vim-switch-us-input.vim` |
 | OS パッケージ導入 | apt | `scripts/core-tools/install.sh:9-10` |
 | ビルドツール・プロジェクト用パッケージマネージャ | なし | ルートにマニフェストが存在しない |
-| CI | なし | `.github/` が存在しない |
+| CI | PR ゲート（登録0件） | `.github/workflows/ci-gate.yml` |
 | テスト | 手動実行 | [L2_development/test.md](../L2_development/test.md) |
 
 ## 主要機能

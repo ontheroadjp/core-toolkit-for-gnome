@@ -3,8 +3,8 @@
   "repo_type": "shell-script-dotfiles",
   "package_manager": "none",
   "package_manager_evidence": "No package.json/go.mod/Gemfile/requirements.txt/Cargo.toml at repo root. apt in scripts/core-tools/install.sh:9-21 manages the OS, not this repo.",
-  "ci_defined": false,
-  "ci_evidence": ".github/ does not exist in this repo (confirmed: find .github -> not found).",
+  "ci_defined": true,
+  "ci_evidence": "GitHub Actions runs `.github/workflows/ci-gate.yml` on pull requests. The gate passes with zero registered jobs. Verify product behavior locally.",
   "doc_roots": [
     "docs/L0_concept",
     "docs/L1_project",
